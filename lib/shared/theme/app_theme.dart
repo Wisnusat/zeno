@@ -316,6 +316,50 @@ abstract final class AppTheme {
         linearTrackColor: AppColors.primarySubdued,
         circularTrackColor: AppColors.canvasSoft,
       ),
+
+      // -----------------------------------------------------------------------
+      // Date picker — branded indigo header, rounded canvas surface
+      // -----------------------------------------------------------------------
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.canvas,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        headerBackgroundColor: AppColors.primary,
+        headerForegroundColor: AppColors.onPrimary,
+        headerHeadlineStyle: AppTextStyles.headingLg.copyWith(
+          color: AppColors.onPrimary,
+        ),
+        headerHelpStyle: AppTextStyles.caption.copyWith(
+          color: AppColors.onPrimary,
+        ),
+        weekdayStyle: AppTextStyles.caption.copyWith(color: AppColors.inkMute),
+        dayStyle: AppTextStyles.bodyMd,
+        dayShape: const WidgetStatePropertyAll(CircleBorder()),
+        dayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return AppColors.onPrimary;
+          if (states.contains(WidgetState.disabled)) {
+            return AppColors.inkMute.withValues(alpha: 0.4);
+          }
+          return AppColors.ink;
+        }),
+        dayBackgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected) ? AppColors.primary : null),
+        todayForegroundColor:
+            const WidgetStatePropertyAll(AppColors.primary),
+        todayBorder: const BorderSide(color: AppColors.primary),
+        yearStyle: AppTextStyles.bodyMd,
+        confirmButtonStyle: TextButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          textStyle: AppTextStyles.buttonSm,
+        ),
+        cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: AppColors.inkMute,
+          textStyle: AppTextStyles.buttonSm,
+        ),
+      ),
     );
   }
 }

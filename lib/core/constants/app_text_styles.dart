@@ -84,8 +84,8 @@ abstract final class AppTextStyles {
         fontFamily: 'Inter',
         fontSize: 20,
         fontWeight: FontWeight.w300,
-        height: 1.4,
-        letterSpacing: -0.2,
+        height: 1.2,
+        letterSpacing: -0.3,
         color: AppColors.ink,
         fontFeatures: _ss01,
       );
@@ -95,7 +95,8 @@ abstract final class AppTextStyles {
         fontFamily: 'Inter',
         fontSize: 18,
         fontWeight: FontWeight.w300,
-        height: 1.4,
+        height: 1.25,
+        letterSpacing: -0.2,
         color: AppColors.ink,
         fontFeatures: _ss01,
       );
@@ -199,13 +200,13 @@ abstract final class AppTextStyles {
   // Tabular figures always on — digits must align in transaction lists.
   // -------------------------------------------------------------------------
 
-  /// 40px / w300 / tnum / ls -1.0 — balance card hero amount
+  /// 36px / w300 / tnum / ls -1.2 — balance card hero amount
   static TextStyle get amountDisplay => const TextStyle(
         fontFamily: 'Inter',
-        fontSize: 40,
+        fontSize: 36,
         fontWeight: FontWeight.w300,
-        height: 1.0,
-        letterSpacing: -1.0,
+        height: 1.05,
+        letterSpacing: -1.2,
         color: AppColors.ink,
         fontFeatures: _tnum,
       );

@@ -55,6 +55,7 @@ dependencies:
   intl: ^0.20.2           # IDR currency formatting
   uuid: ^4.5.1            # UUID generation for local Drift records
   connectivity_plus: ^6.1.4  # Detect online/offline for sync queue
+  shared_preferences: ^2.5.3 # Persist last-used category across sessions
   # Inter font is bundled as an asset (see flutter.fonts below) — offline-first.
 
 dev_dependencies:

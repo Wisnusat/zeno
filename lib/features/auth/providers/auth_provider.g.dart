@@ -64,6 +64,26 @@ final currentUserProvider = AutoDisposeProvider<User?>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef CurrentUserRef = AutoDisposeProviderRef<User?>;
+String _$userDisplayNameHash() => r'78c0723dae5fc508f8362ff01154b3ca20a08674';
+
+/// The signed-in user's display name (from `user_profiles`).
+///
+/// Copied from [userDisplayName].
+@ProviderFor(userDisplayName)
+final userDisplayNameProvider = AutoDisposeFutureProvider<String?>.internal(
+  userDisplayName,
+  name: r'userDisplayNameProvider',
+  debugGetCreateSourceHash:
+      const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$userDisplayNameHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef UserDisplayNameRef = AutoDisposeFutureProviderRef<String?>;
 String _$onboardingCompleteHash() =>
     r'89c156da5f6c95a5b54fcc1bd0518e8bf4b7f970';
 

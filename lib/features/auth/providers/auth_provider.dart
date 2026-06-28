@@ -27,6 +27,14 @@ User? currentUser(Ref ref) {
   return ref.watch(authRepositoryProvider).currentUser;
 }
 
+/// The signed-in user's display name (from `user_profiles`).
+@riverpod
+Future<String?> userDisplayName(Ref ref) async {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return null;
+  return ref.watch(authRepositoryProvider).fetchDisplayName();
+}
+
 /// Whether the signed-in user has finished onboarding.
 ///
 /// Drives the `/onboarding` redirect. Re-fetched whenever auth state changes.

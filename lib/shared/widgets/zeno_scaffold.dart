@@ -5,6 +5,8 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../features/auth/providers/auth_provider.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/transactions/presentation/widgets/record_transaction_sheet.dart';
 import 'app_bottom_nav.dart';
 import 'eyebrow_tag.dart';
 
@@ -27,16 +29,7 @@ class _ZenoScaffoldState extends ConsumerState<ZenoScaffold> {
 
   void _selectTab(ZenoTab tab) => setState(() => _currentTab = tab);
 
-  void _openRecordSheet() {
-    // Stubbed for Phase 2 — real RecordTransactionSheet lands in Phase 4.
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => const Padding(
-        padding: EdgeInsets.all(AppSpacing.xl),
-        child: Text('Record transaction — coming in Phase 4'),
-      ),
-    );
-  }
+  void _openRecordSheet() => RecordTransactionSheet.show(context, ref);
 
   @override
   Widget build(BuildContext context) {
@@ -50,13 +43,7 @@ class _ZenoScaffoldState extends ConsumerState<ZenoScaffold> {
               child: IndexedStack(
                 index: _tabs.indexOf(_currentTab),
                 children: const [
-                  _TabPlaceholder(
-                    eyebrow: 'OVERVIEW',
-                    title: 'Home',
-                    message: 'Your balance, daily budget and recent\n'
-                        'activity will live here.',
-                    icon: Icons.home_rounded,
-                  ),
+                  HomeScreen(),
                   _TabPlaceholder(
                     eyebrow: 'SPENDING',
                     title: 'Insights',

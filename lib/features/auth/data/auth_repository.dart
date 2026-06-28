@@ -37,6 +37,18 @@ class AuthRepository {
     await _client.auth.signOut();
   }
 
+  /// The user's chosen display name from `user_profiles`, or `null`.
+  Future<String?> fetchDisplayName() async {
+    final user = currentUser;
+    if (user == null) return null;
+    final row = await _client
+        .from('user_profiles')
+        .select('display_name')
+        .eq('id', user.id)
+        .maybeSingle();
+    return row?['display_name'] as String?;
+  }
+
   /// Whether the signed-in user has completed onboarding.
   ///
   /// Reads `user_profiles.onboarding_done` for the current user. Returns

@@ -6,7 +6,7 @@ part of 'app_router.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$goRouterHash() => r'2027ef603d815b749a4cf48e499c892debd54795';
+String _$goRouterHash() => r'7465c53e46939da27be7e6d556792cbb99927c86';
 
 /// The app's [GoRouter], wired to auth state for redirect-based gating.
 ///
