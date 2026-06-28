@@ -1,0 +1,38 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../data/auth_repository.dart';
+
+part 'auth_provider.g.dart';
+
+/// Provides the [AuthRepository] singleton, backed by the global Supabase client.
+@riverpod
+AuthRepository authRepository(Ref ref) {
+  return AuthRepository(Supabase.instance.client);
+}
+
+/// Streams Supabase auth changes (sign-in, sign-out, token refresh).
+///
+/// The router listens to this to drive redirect logic.
+@riverpod
+Stream<AuthState> authState(Ref ref) {
+  return ref.watch(authRepositoryProvider).onAuthStateChange;
+}
+
+/// The currently signed-in user, or `null`. Recomputes on every auth change.
+@riverpod
+User? currentUser(Ref ref) {
+  // Depend on the auth stream so this invalidates on sign-in/out.
+  ref.watch(authStateProvider);
+  return ref.watch(authRepositoryProvider).currentUser;
+}
+
+/// Whether the signed-in user has finished onboarding.
+///
+/// Drives the `/onboarding` redirect. Re-fetched whenever auth state changes.
+@riverpod
+Future<bool> onboardingComplete(Ref ref) async {
+  final user = ref.watch(currentUserProvider);
+  if (user == null) return false;
+  return ref.watch(authRepositoryProvider).isOnboardingComplete();
+}

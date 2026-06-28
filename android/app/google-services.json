@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "577313231257",
+    "project_id": "zeno-3cc40",
+    "storage_bucket": "zeno-3cc40.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:577313231257:android:196d6ae16873aab4b44308",
+        "android_client_info": {
+          "package_name": "com.example.zeno"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD84uM6vuKcr93sZ-dQDWEHUokdM4uvFUo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
