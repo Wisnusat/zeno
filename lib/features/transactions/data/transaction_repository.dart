@@ -48,6 +48,17 @@ class TransactionRepository {
         .watch();
   }
 
+  /// The earliest transaction date for the user (used to bound the month
+  /// selector). Null when there are no transactions yet.
+  Future<DateTime?> earliestTransactionDate(String userId) async {
+    final query = _db.select(_db.transactionsTable)
+      ..where((t) => t.userId.equals(userId) & t.deletedAt.isNull())
+      ..orderBy([(t) => OrderingTerm(expression: t.transactionDate)])
+      ..limit(1);
+    final row = await query.getSingleOrNull();
+    return row?.transactionDate;
+  }
+
   /// Insert a new transaction (defaults to `sync_status = pending`).
   Future<void> insert(TransactionsTableCompanion txn) {
     return _db.into(_db.transactionsTable).insert(txn);

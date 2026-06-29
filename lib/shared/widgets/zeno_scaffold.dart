@@ -6,6 +6,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/insights/presentation/screens/insights_screen.dart';
 import '../../features/transactions/presentation/widgets/record_transaction_sheet.dart';
 import 'app_bottom_nav.dart';
 import 'eyebrow_tag.dart';
@@ -44,13 +45,7 @@ class _ZenoScaffoldState extends ConsumerState<ZenoScaffold> {
                 index: _tabs.indexOf(_currentTab),
                 children: const [
                   HomeScreen(),
-                  _TabPlaceholder(
-                    eyebrow: 'SPENDING',
-                    title: 'Insights',
-                    message: 'Category breakdowns and month-over-month\n'
-                        'trends are coming next.',
-                    icon: Icons.bar_chart_rounded,
-                  ),
+                  InsightsScreen(),
                   _TabPlaceholder(
                     eyebrow: 'SAVING',
                     title: 'Goals',

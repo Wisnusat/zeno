@@ -347,17 +347,37 @@ abstract final class AppTheme {
         }),
         dayBackgroundColor: WidgetStateProperty.resolveWith((states) =>
             states.contains(WidgetState.selected) ? AppColors.primary : null),
-        todayForegroundColor:
-            const WidgetStatePropertyAll(AppColors.primary),
+        // When today is also the selected day, keep the text white (not indigo
+        // on indigo). Only un-selected today shows the indigo accent.
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected)
+                ? AppColors.onPrimary
+                : AppColors.primary),
         todayBorder: const BorderSide(color: AppColors.primary),
         yearStyle: AppTextStyles.bodyMd,
+        yearForegroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected)
+                ? AppColors.onPrimary
+                : AppColors.ink),
+        yearBackgroundColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected) ? AppColors.primary : null),
         confirmButtonStyle: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
           textStyle: AppTextStyles.buttonSm,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          minimumSize: const Size(72, 44),
         ),
         cancelButtonStyle: TextButton.styleFrom(
           foregroundColor: AppColors.inkMute,
           textStyle: AppTextStyles.buttonSm,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          minimumSize: const Size(72, 44),
         ),
       ),
     );

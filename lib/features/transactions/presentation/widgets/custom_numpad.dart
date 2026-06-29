@@ -43,7 +43,7 @@ class CustomNumpad extends StatelessWidget {
         Row(
           children: [
             _Key(
-              label: '.000',
+              label: '000',
               muted: true,
               onTap: () {
                 HapticFeedback.selectionClick();
@@ -72,12 +72,7 @@ class CustomNumpad extends StatelessWidget {
 }
 
 class _Key extends StatelessWidget {
-  const _Key({
-    this.label,
-    this.icon,
-    this.muted = false,
-    required this.onTap,
-  });
+  const _Key({this.label, this.icon, this.muted = false, required this.onTap});
 
   final String? label;
   final IconData? icon;
@@ -97,17 +92,16 @@ class _Key extends StatelessWidget {
             child: Container(
               height: 52,
               alignment: Alignment.center,
-              child: icon != null
-                  ? Icon(icon, size: 22, color: AppColors.inkSecondary)
-                  : Text(
-                      label!,
-                      style: AppTextStyles.headingMd.copyWith(
-                        fontWeight: FontWeight.w400,
-                        color: muted
-                            ? AppColors.inkMute
-                            : AppColors.ink,
+              child:
+                  icon != null
+                      ? Icon(icon, size: 22, color: AppColors.inkSecondary)
+                      : Text(
+                        label!,
+                        style: AppTextStyles.headingMd.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: muted ? AppColors.inkMute : AppColors.ink,
+                        ),
                       ),
-                    ),
             ),
           ),
         ),

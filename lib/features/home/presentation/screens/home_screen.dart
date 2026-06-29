@@ -6,6 +6,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../auth/providers/auth_provider.dart';
+import '../../../insights/presentation/screens/category_detail_screen.dart';
 import '../../providers/balance_summary_provider.dart';
 import '../../providers/balance_visibility_provider.dart';
 import '../../providers/home_data_providers.dart';
@@ -14,6 +15,7 @@ import '../widgets/balance_card.dart';
 import '../widgets/recent_transaction_item.dart';
 import '../widgets/safe_to_spend_pill.dart';
 import '../widgets/top_categories_bar.dart';
+import '../../../../shared/widgets/skeleton.dart';
 
 /// The home dashboard — most-viewed screen. Answers "where am I financially
 /// right now?" at a glance: balance, daily safe-to-spend, top spending, and
@@ -25,6 +27,14 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Seed system categories once (no-op after first run).
     ref.watch(ensureCategoriesSeededProvider);
+
+    // While the first Drift emit is pending, show a skeleton instead of
+    // briefly flashing the empty "new user" state.
+    final monthlyAsync = ref.watch(monthlyTransactionsProvider);
+    final catsAsync = ref.watch(categoriesProvider);
+    if (!monthlyAsync.hasValue || !catsAsync.hasValue) {
+      return const _HomeSkeleton();
+    }
 
     final summary = ref.watch(balanceSummaryProvider);
     final budget = ref.watch(dailyBudgetProvider);
@@ -65,7 +75,21 @@ class HomeScreen extends ConsumerWidget {
             if (topCats.isNotEmpty) ...[
               const _SectionHeader('Top spending'),
               const SizedBox(height: AppSpacing.md),
-              TopCategoriesBar(categories: topCats),
+              TopCategoriesBar(
+                categories: topCats,
+                onTap: (cat) {
+                  final now = DateTime.now();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => CategoryDetailScreen(
+                        month: DateTime(now.year, now.month),
+                        categoryId: cat.id,
+                        categoryName: cat.name,
+                      ),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: AppSpacing.xl),
             ],
             if (recent.isNotEmpty) ...[
@@ -74,6 +98,64 @@ class HomeScreen extends ConsumerWidget {
               for (final TransactionsTableData t in recent)
                 RecentTransactionItem(txn: t, category: catById[t.categoryId]),
             ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Shimmer placeholder shown while the dashboard's first data loads.
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.lg,
+          AppSpacing.xl,
+          AppSpacing.huge,
+        ),
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(width: 90, height: 10, radius: 4),
+                    SizedBox(height: AppSpacing.sm),
+                    SkeletonBox(width: 160, height: 18, radius: 6),
+                  ],
+                ),
+              ),
+              SkeletonBox(width: 40, height: 40, radius: 20),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const SkeletonBox(height: 188, radius: AppRadius.lg),
+          const SizedBox(height: AppSpacing.md),
+          const SkeletonBox(height: 60, radius: AppRadius.lg),
+          const SizedBox(height: AppSpacing.xl),
+          const SkeletonBox(width: 110, height: 10, radius: 4),
+          const SizedBox(height: AppSpacing.lg),
+          for (var i = 0; i < 3; i++) ...[
+            Row(
+              children: const [
+                SkeletonBox(width: 22, height: 22, radius: 6),
+                SizedBox(width: AppSpacing.sm),
+                Expanded(child: SkeletonBox(height: 12, radius: 4)),
+                SizedBox(width: AppSpacing.sm),
+                SkeletonBox(width: 64, height: 12, radius: 4),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const SkeletonBox(height: 7, radius: 99),
+            const SizedBox(height: AppSpacing.lg),
           ],
         ],
       ),
