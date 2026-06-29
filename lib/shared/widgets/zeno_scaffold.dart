@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_text_styles.dart';
+import '../../core/services/sync_provider.dart';
 import '../../features/auth/providers/auth_provider.dart';
+import '../../features/goals/presentation/screens/goals_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/insights/presentation/screens/insights_screen.dart';
 import '../../features/transactions/presentation/widgets/record_transaction_sheet.dart';
@@ -28,6 +30,15 @@ class _ZenoScaffoldState extends ConsumerState<ZenoScaffold> {
 
   static const _tabs = ZenoTab.values;
 
+  @override
+  void initState() {
+    super.initState();
+    // Start offline sync once the user is inside the shell (authenticated).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(syncServiceProvider).start();
+    });
+  }
+
   void _selectTab(ZenoTab tab) => setState(() => _currentTab = tab);
 
   void _openRecordSheet() => RecordTransactionSheet.show(context, ref);
@@ -46,13 +57,7 @@ class _ZenoScaffoldState extends ConsumerState<ZenoScaffold> {
                 children: const [
                   HomeScreen(),
                   InsightsScreen(),
-                  _TabPlaceholder(
-                    eyebrow: 'SAVING',
-                    title: 'Goals',
-                    message: 'Set targets and watch your progress\n'
-                        'build over time.',
-                    icon: Icons.savings_rounded,
-                  ),
+                  GoalsScreen(),
                   _SettingsTab(),
                 ],
               ),
@@ -81,49 +86,49 @@ class _NudgeBannerSlot extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-/// Editorial placeholder for tabs whose real screens arrive in later phases.
-class _TabPlaceholder extends StatelessWidget {
-  const _TabPlaceholder({
-    required this.eyebrow,
-    required this.title,
-    required this.message,
-    required this.icon,
-  });
-
-  final String eyebrow;
-  final String title;
-  final String message;
-  final IconData icon;
+/// Sync status line — all synced / N pending / N conflicts.
+class _SyncStatusRow extends ConsumerWidget {
+  const _SyncStatusRow();
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                color: AppColors.canvasSoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 28, color: AppColors.primary),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(pendingSyncCountProvider).valueOrNull ?? 0;
+    final conflicts = ref.watch(conflictCountProvider).valueOrNull ?? 0;
+
+    final (icon, color, label) = conflicts > 0
+        ? (Icons.error_outline, AppColors.error,
+            '$conflicts ${conflicts == 1 ? "item" : "items"} failed to sync')
+        : pending > 0
+            ? (Icons.cloud_upload_outlined, AppColors.warning,
+                '$pending ${pending == 1 ? "change" : "changes"} pending sync')
+            : (Icons.cloud_done_outlined, AppColors.success, 'All synced');
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.canvas,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.hairline),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: Text(label, style: AppTextStyles.bodyMd)),
+          if (conflicts > 0)
+            TextButton(
+              onPressed: () => ref.read(syncServiceProvider).clearFailed(),
+              child: Text('Clear',
+                  style: AppTextStyles.buttonSm
+                      .copyWith(color: AppColors.error)),
+            )
+          else if (pending > 0)
+            TextButton(
+              onPressed: () => ref.read(syncServiceProvider).flush(),
+              child: const Text('Retry'),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            EyebrowTag(label: eyebrow),
-            const SizedBox(height: AppSpacing.md),
-            Text(title, style: AppTextStyles.displayLg),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMd.copyWith(color: AppColors.inkMute),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -197,6 +202,8 @@ class _SettingsTab extends ConsumerWidget {
                   ],
                 ),
               ),
+            const SizedBox(height: AppSpacing.md),
+            const _SyncStatusRow(),
             const Spacer(),
             // Destructive action — kept separate from everything else.
             SizedBox(

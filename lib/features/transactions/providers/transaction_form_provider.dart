@@ -92,6 +92,13 @@ class TransactionForm extends _$TransactionForm {
     state = state.copyWith(amountIdr: state.amountIdr ~/ 10);
   }
 
+  /// Set the amount directly (used when pre-filling from another flow).
+  void setAmount(int amountIdr) {
+    final capped =
+        amountIdr > AppConstants.maxAmountIdr ? AppConstants.maxAmountIdr : amountIdr;
+    state = state.copyWith(amountIdr: capped < 0 ? 0 : capped);
+  }
+
   // --- Field setters ---
 
   /// Switch type. Clears the selected category — expense and income use

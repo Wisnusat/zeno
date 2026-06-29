@@ -85,27 +85,6 @@ final goalRepositoryProvider = AutoDisposeProvider<GoalRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef GoalRepositoryRef = AutoDisposeProviderRef<GoalRepository>;
-String _$ensureCategoriesSeededHash() =>
-    r'dc7b5ff54ee0ba8207f1ce7495d781f788b571fc';
-
-/// Seeds the system categories once. Read by the home screen on first build.
-///
-/// Copied from [ensureCategoriesSeeded].
-@ProviderFor(ensureCategoriesSeeded)
-final ensureCategoriesSeededProvider = AutoDisposeFutureProvider<void>.internal(
-  ensureCategoriesSeeded,
-  name: r'ensureCategoriesSeededProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product')
-          ? null
-          : _$ensureCategoriesSeededHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-typedef EnsureCategoriesSeededRef = AutoDisposeFutureProviderRef<void>;
 String _$categoriesHash() => r'84b02d5d7f360efe3bc2847f8d1b9d845ec0a155';
 
 /// All active categories (system + user) for the signed-in user.

@@ -9,6 +9,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/enums/transaction_type.dart';
 import '../../../../core/extensions/date_extensions.dart';
 import '../../../../core/extensions/int_extensions.dart';
+import '../../../../core/services/sync_provider.dart';
 import '../../providers/transaction_form_provider.dart';
 import '../../../home/providers/home_data_providers.dart';
 import '../../providers/last_used_category_provider.dart';
@@ -18,16 +19,37 @@ import 'duplicate_warning_dialog.dart';
 
 /// Fast-entry bottom sheet for recording a transaction. Target: < 5 taps.
 class RecordTransactionSheet extends ConsumerStatefulWidget {
-  const RecordTransactionSheet({super.key});
+  const RecordTransactionSheet({
+    super.key,
+    this.prefillAmountIdr,
+    this.prefillNote,
+    this.prefillType,
+  });
 
-  /// Opens the sheet, resetting the form first.
-  static Future<void> show(BuildContext context, WidgetRef ref) {
-    ref.read(transactionFormProvider.notifier).reset();
+  final int? prefillAmountIdr;
+  final String? prefillNote;
+  final TransactionType? prefillType;
+
+  /// Opens the sheet. Optional pre-fill is used by the "Record purchase" flow
+  /// from the affordability screen. The form is reset + pre-filled inside the
+  /// sheet's initState (not here) — the provider is autoDispose, so mutating it
+  /// before the sheet listens would be discarded.
+  static Future<void> show(
+    BuildContext context,
+    WidgetRef ref, {
+    int? amountIdr,
+    String? note,
+    TransactionType? type,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.canvas,
-      builder: (_) => const RecordTransactionSheet(),
+      builder: (_) => RecordTransactionSheet(
+        prefillAmountIdr: amountIdr,
+        prefillNote: note,
+        prefillType: type,
+      ),
     );
   }
 
@@ -51,6 +73,19 @@ class _RecordTransactionSheetState
       vsync: this,
       duration: const Duration(milliseconds: 400),
     );
+    _noteController.text = widget.prefillNote ?? '';
+    // Provider mutation isn't allowed during initState — defer to after the
+    // first frame. Lands on the provider this sheet keeps alive (autoDispose).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = ref.read(transactionFormProvider.notifier);
+      notifier.reset();
+      if (widget.prefillType != null) notifier.setType(widget.prefillType!);
+      if (widget.prefillAmountIdr != null) {
+        notifier.setAmount(widget.prefillAmountIdr!);
+      }
+      if (widget.prefillNote != null) notifier.setNote(widget.prefillNote!);
+    });
   }
 
   @override
@@ -83,6 +118,8 @@ class _RecordTransactionSheetState
     final ok = await notifier.save();
     if (!ok || !mounted) return;
 
+    // Best-effort immediate sync (no-op when offline; queue flushes later).
+    ref.read(syncServiceProvider).flush();
     HapticFeedback.mediumImpact();
     setState(() => _showCheck = true);
     await _checkController.forward();

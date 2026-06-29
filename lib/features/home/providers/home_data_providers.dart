@@ -35,16 +35,6 @@ GoalRepository goalRepository(Ref ref) =>
     GoalRepository(ref.watch(appDatabaseProvider));
 
 // ---------------------------------------------------------------------------
-// Seeding
-// ---------------------------------------------------------------------------
-
-/// Seeds the system categories once. Read by the home screen on first build.
-@riverpod
-Future<void> ensureCategoriesSeeded(Ref ref) {
-  return ref.watch(categoryRepositoryProvider).ensureSeeded();
-}
-
-// ---------------------------------------------------------------------------
 // Raw data streams (local Drift)
 // ---------------------------------------------------------------------------
 

@@ -11,6 +11,8 @@ import '../../providers/balance_summary_provider.dart';
 import '../../providers/balance_visibility_provider.dart';
 import '../../providers/home_data_providers.dart';
 import '../../../daily_budget/providers/daily_budget_provider.dart';
+import '../../../daily_budget/presentation/screens/daily_budget_screen.dart';
+import '../../../afford/presentation/screens/afford_screen.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/recent_transaction_item.dart';
 import '../widgets/safe_to_spend_pill.dart';
@@ -23,11 +25,14 @@ import '../../../../shared/widgets/skeleton.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  void _openDailyBudget(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const DailyBudgetScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Seed system categories once (no-op after first run).
-    ref.watch(ensureCategoriesSeededProvider);
-
     // While the first Drift emit is pending, show a skeleton instead of
     // briefly flashing the empty "new user" state.
     final monthlyAsync = ref.watch(monthlyTransactionsProvider);
@@ -65,9 +70,19 @@ class HomeScreen extends ConsumerWidget {
             hidden: balanceHidden,
             onToggleHidden: () =>
                 ref.read(balanceHiddenProvider.notifier).toggle(),
+            onTap: () => _openDailyBudget(context),
           ),
           const SizedBox(height: AppSpacing.md),
-          SafeToSpendPill(info: budget),
+          SafeToSpendPill(
+            info: budget,
+            onTap: () => _openDailyBudget(context),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _AffordButton(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AffordScreen()),
+            ),
+          ),
           const SizedBox(height: AppSpacing.xl),
           if (summary.isNewUser)
             const _EmptyState()
@@ -100,6 +115,48 @@ class HomeScreen extends ConsumerWidget {
             ],
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Entry point to the "Can I afford this?" tool.
+class _AffordButton extends StatelessWidget {
+  const _AffordButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.canvas,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.hairline),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.help_outline,
+                  size: 20, color: AppColors.primary),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text('Can I afford this?',
+                    style: AppTextStyles.bodyLg),
+              ),
+              const Icon(Icons.arrow_forward,
+                  size: 16, color: AppColors.inkMute),
+            ],
+          ),
+        ),
       ),
     );
   }

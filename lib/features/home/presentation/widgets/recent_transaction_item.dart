@@ -4,10 +4,12 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/enums/sync_status.dart';
 import '../../../../core/enums/transaction_type.dart';
 import '../../../../core/extensions/color_extensions.dart';
 import '../../../../core/extensions/date_extensions.dart';
 import '../../../../core/extensions/int_extensions.dart';
+import '../../../../shared/widgets/offline_badge.dart';
 
 /// A single row in the "Recent" list — category glyph, name/note, date, and the
 /// signed amount (green for income, ink for expense).
@@ -28,12 +30,12 @@ class RecentTransactionItem extends StatelessWidget {
     final isIncome = txn.type == TransactionType.income.toSupabase();
     final amountColor = isIncome ? AppColors.success : AppColors.ink;
     final sign = isIncome ? '+' : '-';
-    final glyphColor =
-        (category?.colorHex ?? '#888780').toColor();
+    final glyphColor = (category?.colorHex ?? '#888780').toColor();
 
-    final title = (txn.note != null && txn.note!.trim().isNotEmpty)
-        ? txn.note!.trim()
-        : (category?.name ?? 'Transaction');
+    final title =
+        (txn.note != null && txn.note!.trim().isNotEmpty)
+            ? txn.note!.trim()
+            : (category?.name ?? 'Transaction');
 
     return InkWell(
       onTap: onTap,
@@ -67,9 +69,17 @@ class RecentTransactionItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 1),
-                  Text(
-                    txn.transactionDate.transactionDateLabel,
-                    style: AppTextStyles.caption,
+                  Row(
+                    children: [
+                      Text(
+                        txn.transactionDate.transactionDateLabel,
+                        style: AppTextStyles.caption,
+                      ),
+                      if (txn.syncStatus == SyncStatus.pending.name) ...[
+                        const SizedBox(width: AppSpacing.sm),
+                        const OfflineBadge(),
+                      ],
+                    ],
                   ),
                 ],
               ),
