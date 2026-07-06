@@ -6,7 +6,7 @@ part of 'transaction_form_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$transactionFormHash() => r'cc97ed9211378116d6fd612cd1f4b81511456459';
+String _$transactionFormHash() => r'6acfa55d8dc48394e20853231ee0ace9dda3f547';
 
 /// Drives the record-transaction bottom sheet. Writes to Drift first
 /// (`sync_status = pending`); the home streams update optimistically.

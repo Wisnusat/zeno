@@ -170,6 +170,18 @@ class TransactionForm extends _$TransactionForm {
           ),
         );
 
+    // If flagged recurring, also create a template for the payday batch flow.
+    if (state.isRecurring) {
+      await ref.read(transactionRepositoryProvider).insertTemplate(
+            userId: userId,
+            amountIdr: state.amountIdr,
+            type: state.type.toSupabase(),
+            categoryId: categoryId,
+            note: state.note.trimToNull,
+            dayOfMonth: state.date.day,
+          );
+    }
+
     // Remember the category for next time.
     await ref.read(lastUsedCategoryProvider.notifier).set(categoryId);
     return true;

@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/enums/sync_status.dart';
 
@@ -10,6 +11,7 @@ class TransactionRepository {
   TransactionRepository(this._db);
 
   final AppDatabase _db;
+  static const _uuid = Uuid();
 
   /// All of the user's transactions within [month] (income + expense),
   /// newest first. Aggregates (balance, by-type, top categories) are derived
@@ -103,5 +105,76 @@ class TransactionRepository {
   /// Update an existing transaction.
   Future<void> update(TransactionsTableCompanion txn) {
     return _db.update(_db.transactionsTable).replace(txn);
+  }
+
+  // --- Recurring templates ------------------------------------------------
+
+  /// Active recurring templates for the user.
+  Stream<List<RecurringTemplatesTableData>> watchActiveTemplates(
+    String userId,
+  ) {
+    return (_db.select(_db.recurringTemplatesTable)
+          ..where((t) =>
+              t.userId.equals(userId) &
+              t.deletedAt.isNull() &
+              t.isActive.equals(true))
+          ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+        .watch();
+  }
+
+  /// Create a recurring template (from a transaction flagged recurring).
+  Future<void> insertTemplate({
+    required String userId,
+    required int amountIdr,
+    required String type,
+    required String categoryId,
+    String? note,
+    required int dayOfMonth,
+  }) {
+    final now = DateTime.now();
+    return _db.into(_db.recurringTemplatesTable).insert(
+          RecurringTemplatesTableCompanion.insert(
+            id: _uuid.v4(),
+            userId: userId,
+            amountIdr: amountIdr,
+            type: type,
+            categoryId: categoryId,
+            note: Value(note),
+            dayOfMonth: dayOfMonth,
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+  }
+
+  /// Batch-insert transactions from [templates] dated [date]. Each row links
+  /// back to its template via `recurring_template_id`.
+  Future<void> recordFromTemplates(
+    List<RecurringTemplatesTableData> templates,
+    DateTime date,
+  ) async {
+    if (templates.isEmpty) return;
+    final now = DateTime.now();
+    await _db.batch((b) {
+      for (final t in templates) {
+        b.insert(
+          _db.transactionsTable,
+          TransactionsTableCompanion.insert(
+            id: _uuid.v4(),
+            userId: t.userId,
+            amountIdr: t.amountIdr,
+            type: t.type,
+            categoryId: t.categoryId,
+            note: Value(t.note),
+            transactionDate: DateTime(date.year, date.month, date.day),
+            isRecurring: const Value(true),
+            recurringTemplateId: Value(t.id),
+            syncStatus: Value(SyncStatus.pending.name),
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
   }
 }

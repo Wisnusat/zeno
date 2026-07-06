@@ -12,6 +12,7 @@ import '../../../../core/extensions/int_extensions.dart';
 import '../../../../core/services/sync_provider.dart';
 import '../../providers/transaction_form_provider.dart';
 import '../../../home/providers/home_data_providers.dart';
+import '../../../nudges/providers/nudge_providers.dart';
 import '../../providers/last_used_category_provider.dart';
 import 'category_chip_row.dart';
 import 'custom_numpad.dart';
@@ -45,11 +46,12 @@ class RecordTransactionSheet extends ConsumerStatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.canvas,
-      builder: (_) => RecordTransactionSheet(
-        prefillAmountIdr: amountIdr,
-        prefillNote: note,
-        prefillType: type,
-      ),
+      builder:
+          (_) => RecordTransactionSheet(
+            prefillAmountIdr: amountIdr,
+            prefillNote: note,
+            prefillType: type,
+          ),
     );
   }
 
@@ -58,8 +60,7 @@ class RecordTransactionSheet extends ConsumerStatefulWidget {
       _RecordTransactionSheetState();
 }
 
-class _RecordTransactionSheetState
-    extends ConsumerState<RecordTransactionSheet>
+class _RecordTransactionSheetState extends ConsumerState<RecordTransactionSheet>
     with SingleTickerProviderStateMixin {
   final _noteController = TextEditingController();
   late final AnimationController _checkController;
@@ -108,6 +109,7 @@ class _RecordTransactionSheetState
 
   Future<void> _onSave() async {
     final notifier = ref.read(transactionFormProvider.notifier);
+    final savedAmount = ref.read(transactionFormProvider).amountIdr;
 
     if (await notifier.hasDuplicate()) {
       if (!mounted) return;
@@ -120,6 +122,8 @@ class _RecordTransactionSheetState
 
     // Best-effort immediate sync (no-op when offline; queue flushes later).
     ref.read(syncServiceProvider).flush();
+    // Evaluate nudges against the just-saved transaction.
+    ref.read(nudgeEngineProvider.notifier).evaluateOnSave(savedAmount);
     HapticFeedback.mediumImpact();
     setState(() => _showCheck = true);
     await _checkController.forward();
@@ -139,25 +143,28 @@ class _RecordTransactionSheetState
 
     final String pick;
     if (type == TransactionType.income) {
-      pick = categories
-          .firstWhere(
-            (c) => c.id == 'sys-salary' || c.name.toLowerCase() == 'salary',
-            orElse: () => categories.first,
-          )
-          .id;
-    } else {
-      final lastUsed = ref.read(lastUsedCategoryProvider).valueOrNull;
-      final lastIsExpense = lastUsed != null &&
-          lastUsed != 'sys-salary' &&
-          categories.any((c) => c.id == lastUsed);
-      pick = lastIsExpense
-          ? lastUsed
-          : categories
+      pick =
+          categories
               .firstWhere(
-                (c) => c.id != 'sys-salary',
+                (c) => c.id == 'sys-salary' || c.name.toLowerCase() == 'salary',
                 orElse: () => categories.first,
               )
               .id;
+    } else {
+      final lastUsed = ref.read(lastUsedCategoryProvider).valueOrNull;
+      final lastIsExpense =
+          lastUsed != null &&
+          lastUsed != 'sys-salary' &&
+          categories.any((c) => c.id == lastUsed);
+      pick =
+          lastIsExpense
+              ? lastUsed
+              : categories
+                  .firstWhere(
+                    (c) => c.id != 'sys-salary',
+                    orElse: () => categories.first,
+                  )
+                  .id;
     }
     notifier.setCategory(pick);
   }
@@ -185,104 +192,140 @@ class _RecordTransactionSheetState
 
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.9,
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xl,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: AppSpacing.sm),
-                        _TypeToggle(
-                          type: form.type,
-                          onChanged: (t) => _onTypeChanged(t, categories),
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-                        Center(
-                          child: Text(
-                            form.amountIdr.formatIDR,
-                            style: AppTextStyles.amountDisplay.copyWith(
-                              color: form.amountIdr == 0
-                                  ? AppColors.inkMute
-                                  : (form.type == TransactionType.income
-                                      ? AppColors.success
-                                      : AppColors.ink),
+    return PopScope(
+      // Guard against losing an in-progress entry on accidental dismissal.
+      canPop: form.amountIdr == 0 || _showCheck,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        final discard = await _confirmDiscard();
+        if (discard && mounted) navigator.pop();
+      },
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.9,
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.xl,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: AppSpacing.sm),
+                          _TypeToggle(
+                            type: form.type,
+                            onChanged: (t) => _onTypeChanged(t, categories),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          Center(
+                            child: Text(
+                              form.amountIdr.formatIDR,
+                              style: AppTextStyles.amountDisplay.copyWith(
+                                color:
+                                    form.amountIdr == 0
+                                        ? AppColors.inkMute
+                                        : (form.type == TransactionType.income
+                                            ? AppColors.success
+                                            : AppColors.ink),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-                        CategoryChipRow(
-                          categories: categories,
-                          selectedId: form.categoryId,
-                          onSelect: notifier.setCategory,
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        TextField(
-                          controller: _noteController,
-                          onChanged: notifier.setNote,
-                          maxLength: AppConstants.maxNoteLength,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: const InputDecoration(
-                            hintText: 'Add a note (optional)',
-                            counterText: '',
+                          const SizedBox(height: AppSpacing.xl),
+                          CategoryChipRow(
+                            categories: categories,
+                            selectedId: form.categoryId,
+                            onSelect: notifier.setCategory,
                           ),
+                          const SizedBox(height: AppSpacing.lg),
+                          TextField(
+                            controller: _noteController,
+                            onChanged: notifier.setNote,
+                            maxLength: AppConstants.maxNoteLength,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: const InputDecoration(
+                              hintText: 'Add a note (optional)',
+                              counterText: '',
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _DateRecurringRow(
+                            dateLabel: form.date.transactionDateLabel,
+                            isRecurring: form.isRecurring,
+                            onPickDate: _pickDate,
+                            onToggleRecurring: notifier.toggleRecurring,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
+                    child: Column(
+                      children: [
+                        CustomNumpad(
+                          onDigit: notifier.appendDigit,
+                          onThousands: notifier.appendThousands,
+                          onBackspace: notifier.backspace,
                         ),
-                        const SizedBox(height: AppSpacing.md),
-                        _DateRecurringRow(
-                          dateLabel: form.date.transactionDateLabel,
-                          isRecurring: form.isRecurring,
-                          onPickDate: _pickDate,
-                          onToggleRecurring: notifier.toggleRecurring,
+                        const SizedBox(height: AppSpacing.sm),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: form.canSave ? _onSave : null,
+                            child: Text(
+                              form.type == TransactionType.income
+                                  ? 'Save income'
+                                  : 'Save expense',
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: Column(
-                    children: [
-                      CustomNumpad(
-                        onDigit: notifier.appendDigit,
-                        onThousands: notifier.appendThousands,
-                        onBackspace: notifier.backspace,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: form.canSave ? _onSave : null,
-                          child: Text(
-                            form.type == TransactionType.income
-                                ? 'Save income'
-                                : 'Save expense',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (_showCheck) _SaveCheckOverlay(controller: _checkController),
-          ],
+                ],
+              ),
+              if (_showCheck) _SaveCheckOverlay(controller: _checkController),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  Future<bool> _confirmDiscard() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: const Text('Discard entry?'),
+            content: const Text('Your amount and details will be lost.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Keep editing'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(
+                  'Discard',
+                  style: AppTextStyles.bodyMd.copyWith(color: AppColors.error),
+                ),
+              ),
+            ],
+          ),
+    );
+    return result ?? false;
   }
 }
 
@@ -312,8 +355,7 @@ class _TypeToggle extends StatelessWidget {
           AnimatedAlign(
             duration: _duration,
             curve: _curve,
-            alignment:
-                isExpense ? Alignment.centerLeft : Alignment.centerRight,
+            alignment: isExpense ? Alignment.centerLeft : Alignment.centerRight,
             child: FractionallySizedBox(
               widthFactor: 0.5,
               heightFactor: 1,
@@ -385,8 +427,11 @@ class _DateRecurringRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.calendar_today_outlined,
-                    size: 16, color: AppColors.inkSecondary),
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 16,
+                  color: AppColors.inkSecondary,
+                ),
                 const SizedBox(width: AppSpacing.sm),
                 Text(dateLabel, style: AppTextStyles.bodyMd),
               ],
@@ -405,9 +450,7 @@ class _DateRecurringRow extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  isRecurring
-                      ? Icons.check_box
-                      : Icons.check_box_outline_blank,
+                  isRecurring ? Icons.check_box : Icons.check_box_outline_blank,
                   size: 18,
                   color: isRecurring ? AppColors.primary : AppColors.inkMute,
                 ),
@@ -430,7 +473,10 @@ class _SaveCheckOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = CurvedAnimation(parent: controller, curve: Curves.easeOutBack);
+    final scale = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeOutBack,
+    );
     return Positioned.fill(
       child: ColoredBox(
         color: AppColors.canvas.withValues(alpha: 0.85),
@@ -444,8 +490,11 @@ class _SaveCheckOverlay extends StatelessWidget {
                 color: AppColors.primary,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check_rounded,
-                  color: AppColors.onPrimary, size: 38),
+              child: const Icon(
+                Icons.check_rounded,
+                color: AppColors.onPrimary,
+                size: 38,
+              ),
             ),
           ),
         ),
