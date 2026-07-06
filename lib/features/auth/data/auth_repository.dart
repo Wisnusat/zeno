@@ -25,11 +25,16 @@ class AuthRepository {
 
   /// Register a new account. The `handle_new_user()` trigger creates the
   /// matching `user_profiles` row server-side.
-  Future<void> signUp({
+  ///
+  /// Returns `true` if a session was created (auto sign-in — email confirmation
+  /// disabled) or `false` if the account needs email verification before the
+  /// user can sign in (`session` is null until confirmed).
+  Future<bool> signUp({
     required String email,
     required String password,
   }) async {
-    await _client.auth.signUp(email: email, password: password);
+    final res = await _client.auth.signUp(email: email, password: password);
+    return res.session != null;
   }
 
   /// Sign out. Local Drift data is preserved (per feature spec §Authentication).

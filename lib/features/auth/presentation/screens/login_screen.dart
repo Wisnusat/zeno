@@ -30,6 +30,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _obscurePassword = true;
   String? _errorMessage;
 
+  /// Set when sign-up succeeds but the account still needs email verification
+  /// (email confirmation is enabled in Supabase). Holds the address we sent to.
+  String? _verificationEmail;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -52,7 +56,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     try {
       if (_isSignUp) {
-        await repo.signUp(email: email, password: password);
+        final hasSession = await repo.signUp(email: email, password: password);
+        // No session => email confirmation is on. Show a verify panel instead
+        // of failing silently. With a session, the router redirect takes over.
+        if (!hasSession && mounted) {
+          setState(() => _verificationEmail = email);
+        }
       } else {
         await repo.signInWithEmail(email: email, password: password);
       }
@@ -92,7 +101,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 440),
-                        child: Form(
+                        child: _verificationEmail != null
+                            ? _VerifyEmailPanel(
+                                email: _verificationEmail!,
+                                onBack: () => setState(() {
+                                  _verificationEmail = null;
+                                  _isSignUp = false;
+                                  _errorMessage = null;
+                                }),
+                              )
+                            : Form(
                           key: _formKey,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -246,6 +264,71 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Shown after sign-up when the account needs email verification.
+class _VerifyEmailPanel extends StatelessWidget {
+  const _VerifyEmailPanel({required this.email, required this.onBack});
+
+  final String email;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: AppSpacing.xl),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.primarySubdued,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: const Icon(
+            Icons.mark_email_unread_outlined,
+            size: 28,
+            color: AppColors.primaryDeep,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        Text(
+          'Check your email',
+          style: AppTextStyles.displayXl.copyWith(letterSpacing: -1.6),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text.rich(
+          TextSpan(
+            style: AppTextStyles.bodyLg.copyWith(
+              color: AppColors.inkSecondary,
+            ),
+            children: [
+              const TextSpan(text: 'We sent a verification link to '),
+              TextSpan(
+                text: email,
+                style: AppTextStyles.bodyLg.copyWith(color: AppColors.ink),
+              ),
+              const TextSpan(
+                text: '.\nTap it to confirm, then sign in below.',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'The link expires after a while — if it says expired, sign up '
+          'again to get a fresh one.',
+          style: AppTextStyles.caption.copyWith(color: AppColors.inkMute),
+        ),
+        const SizedBox(height: AppSpacing.xxl),
+        ElevatedButton(
+          onPressed: onBack,
+          child: const Text('Back to sign in'),
+        ),
+      ],
     );
   }
 }
