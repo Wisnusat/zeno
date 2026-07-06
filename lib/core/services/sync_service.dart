@@ -2,10 +2,14 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:drift/drift.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../database/app_database.dart';
 import '../enums/sync_status.dart';
+
+/// shared_preferences key for the last successful sync timestamp (ISO 8601).
+const kLastSyncedAtKey = 'last_synced_at';
 
 /// Flushes local Drift changes to Supabase (offline-first sync).
 ///
@@ -28,6 +32,7 @@ class SyncService {
   bool _flushing = false;
   int _backoffSeconds = 1;
   bool _categoriesPulled = false;
+  bool _profilePulled = false;
 
   String? get _userId => _client.auth.currentUser?.id;
 
@@ -50,17 +55,15 @@ class SyncService {
   /// server tombstone is needed.
   Future<void> clearFailed() {
     return (_db.delete(_db.transactionsTable)
-          ..where((t) => t.syncStatus.equals(SyncStatus.conflict.name)))
-        .go();
+      ..where((t) => t.syncStatus.equals(SyncStatus.conflict.name))).go();
   }
 
   /// Move conflicts back to pending and try again (for transient failures).
   Future<void> retryFailed() async {
     await (_db.update(_db.transactionsTable)
-          ..where((t) => t.syncStatus.equals(SyncStatus.conflict.name)))
-        .write(TransactionsTableCompanion(
-          syncStatus: Value(SyncStatus.pending.name),
-        ));
+      ..where((t) => t.syncStatus.equals(SyncStatus.conflict.name))).write(
+      TransactionsTableCompanion(syncStatus: Value(SyncStatus.pending.name)),
+    );
     await flush();
   }
 
@@ -71,10 +74,13 @@ class SyncService {
     _flushing = true;
     try {
       await _pullCategories(userId);
+      await _pullProfile(userId);
       await _pushTransactions();
       await _pushGoals(userId);
       await _pushContributions(userId);
       _backoffSeconds = 1; // success → reset backoff
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(kLastSyncedAtKey, DateTime.now().toIso8601String());
     } on _NetworkInterrupt {
       _scheduleRetry();
     } finally {
@@ -98,8 +104,7 @@ class SyncService {
       // Replace any locally-seeded system categories (which used placeholder
       // ids) with the server's canonical rows. User categories are preserved.
       await (_db.delete(_db.categoriesTable)
-            ..where((c) => c.isSystem.equals(true)))
-          .go();
+        ..where((c) => c.isSystem.equals(true))).go();
       await _db.batch((b) {
         for (final r in rows.cast<Map<String, dynamic>>()) {
           b.insert(
@@ -124,12 +129,52 @@ class SyncService {
     _categoriesPulled = true;
   }
 
+  Future<void> _pullProfile(String userId) async {
+    if (_profilePulled) return;
+    final Map<String, dynamic>? row;
+    try {
+      row =
+          await _client
+              .from('user_profiles')
+              .select()
+              .eq('id', userId)
+              .maybeSingle();
+    } catch (_) {
+      throw const _NetworkInterrupt();
+    }
+    if (row == null) {
+      _profilePulled = true;
+      return;
+    }
+    final now = DateTime.now();
+    await _db
+        .into(_db.userProfilesTable)
+        .insertOnConflictUpdate(
+          UserProfilesTableCompanion.insert(
+            id: row['id'] as String,
+            displayName: Value(row['display_name'] as String?),
+            paydayDay: Value((row['payday_day'] as int?) ?? 1),
+            dailyFloorIdr: Value((row['daily_floor_idr'] as int?) ?? 50000),
+            monthlyIncomeIdr: Value((row['monthly_income_idr'] as int?) ?? 0),
+            currencyLocale: Value(
+              (row['currency_locale'] as String?) ?? 'id_ID',
+            ),
+            timezone: Value((row['timezone'] as String?) ?? 'Asia/Jakarta'),
+            fcmToken: Value(row['fcm_token'] as String?),
+            onboardingDone: Value((row['onboarding_done'] as bool?) ?? false),
+            createdAt: Value(now),
+            updatedAt: Value(now),
+          ),
+        );
+    _profilePulled = true;
+  }
+
   // --- Push transactions --------------------------------------------------
 
   Future<void> _pushTransactions() async {
-    final pending = await (_db.select(_db.transactionsTable)
-          ..where((t) => t.syncStatus.equals(SyncStatus.pending.name)))
-        .get();
+    final pending =
+        await (_db.select(_db.transactionsTable)
+          ..where((t) => t.syncStatus.equals(SyncStatus.pending.name))).get();
 
     for (final txn in pending) {
       try {
@@ -147,14 +192,12 @@ class SyncService {
   // --- Push user data (goals + contributions) -----------------------------
 
   Future<void> _pushGoals(String userId) async {
-    final goals = await (_db.select(_db.savingGoalsTable)
-          ..where((g) => g.userId.equals(userId)))
-        .get();
+    final goals =
+        await (_db.select(_db.savingGoalsTable)
+          ..where((g) => g.userId.equals(userId))).get();
     if (goals.isEmpty) return;
     try {
-      await _client
-          .from('saving_goals')
-          .upsert(goals.map(_goalRow).toList());
+      await _client.from('saving_goals').upsert(goals.map(_goalRow).toList());
     } on PostgrestException {
       // Skip — surfaced via advisors/logs; don't block transaction sync.
     } catch (_) {
@@ -163,9 +206,9 @@ class SyncService {
   }
 
   Future<void> _pushContributions(String userId) async {
-    final contribs = await (_db.select(_db.goalContributionsTable)
-          ..where((c) => c.userId.equals(userId)))
-        .get();
+    final contribs =
+        await (_db.select(_db.goalContributionsTable)
+          ..where((c) => c.userId.equals(userId))).get();
     if (contribs.isEmpty) return;
     try {
       await _client
@@ -181,8 +224,9 @@ class SyncService {
   // --- Helpers ------------------------------------------------------------
 
   Future<void> _setStatus(String id, SyncStatus status) {
-    return (_db.update(_db.transactionsTable)..where((t) => t.id.equals(id)))
-        .write(TransactionsTableCompanion(syncStatus: Value(status.name)));
+    return (_db.update(_db.transactionsTable)..where(
+      (t) => t.id.equals(id),
+    )).write(TransactionsTableCompanion(syncStatus: Value(status.name)));
   }
 
   void _scheduleRetry() {
@@ -197,44 +241,44 @@ class SyncService {
       '${d.day.toString().padLeft(2, '0')}';
 
   Map<String, dynamic> _transactionRow(TransactionsTableData t) => {
-        'id': t.id,
-        'user_id': t.userId,
-        'amount_idr': t.amountIdr,
-        'type': t.type,
-        'category_id': t.categoryId,
-        'note': t.note,
-        'transaction_date': _date(t.transactionDate),
-        'is_recurring': t.isRecurring,
-        'recurring_template_id': t.recurringTemplateId,
-        'created_at': t.createdAt.toUtc().toIso8601String(),
-        'updated_at': t.updatedAt.toUtc().toIso8601String(),
-        'deleted_at': t.deletedAt?.toUtc().toIso8601String(),
-      };
+    'id': t.id,
+    'user_id': t.userId,
+    'amount_idr': t.amountIdr,
+    'type': t.type,
+    'category_id': t.categoryId,
+    'note': t.note,
+    'transaction_date': _date(t.transactionDate),
+    'is_recurring': t.isRecurring,
+    'recurring_template_id': t.recurringTemplateId,
+    'created_at': t.createdAt.toUtc().toIso8601String(),
+    'updated_at': t.updatedAt.toUtc().toIso8601String(),
+    'deleted_at': t.deletedAt?.toUtc().toIso8601String(),
+  };
 
   Map<String, dynamic> _goalRow(SavingGoalsTableData g) => {
-        'id': g.id,
-        'user_id': g.userId,
-        'name': g.name,
-        'target_amount_idr': g.targetAmountIdr,
-        'current_amount_idr': g.currentAmountIdr,
-        'monthly_target_idr': g.monthlyTargetIdr,
-        'deadline': g.deadline == null ? null : _date(g.deadline!),
-        'status': g.status,
-        'emoji': g.emoji,
-        'created_at': g.createdAt.toUtc().toIso8601String(),
-        'updated_at': g.updatedAt.toUtc().toIso8601String(),
-        'deleted_at': g.deletedAt?.toUtc().toIso8601String(),
-      };
+    'id': g.id,
+    'user_id': g.userId,
+    'name': g.name,
+    'target_amount_idr': g.targetAmountIdr,
+    'current_amount_idr': g.currentAmountIdr,
+    'monthly_target_idr': g.monthlyTargetIdr,
+    'deadline': g.deadline == null ? null : _date(g.deadline!),
+    'status': g.status,
+    'emoji': g.emoji,
+    'created_at': g.createdAt.toUtc().toIso8601String(),
+    'updated_at': g.updatedAt.toUtc().toIso8601String(),
+    'deleted_at': g.deletedAt?.toUtc().toIso8601String(),
+  };
 
   Map<String, dynamic> _contributionRow(GoalContributionsTableData c) => {
-        'id': c.id,
-        'goal_id': c.goalId,
-        'user_id': c.userId,
-        'amount_idr': c.amountIdr,
-        'contributed_at': _date(c.contributedAt),
-        'note': c.note,
-        'created_at': c.createdAt.toUtc().toIso8601String(),
-      };
+    'id': c.id,
+    'goal_id': c.goalId,
+    'user_id': c.userId,
+    'amount_idr': c.amountIdr,
+    'contributed_at': _date(c.contributedAt),
+    'note': c.note,
+    'created_at': c.createdAt.toUtc().toIso8601String(),
+  };
 }
 
 /// Thrown internally to signal a transient network failure (→ retry).
