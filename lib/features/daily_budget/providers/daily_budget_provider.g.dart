@@ -6,7 +6,7 @@ part of 'daily_budget_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$dailyBudgetHash() => r'0864bca37ca2bc0dd84724ece5f6b1232884af8d';
+String _$dailyBudgetHash() => r'6297674e1434cbe76b991a5bdfe900e6c0fb5877';
 
 /// `dailyBudget = (balance - reservedForGoals) / daysRemaining`, clamped ≥ 0.
 ///

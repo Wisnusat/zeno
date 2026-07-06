@@ -50,6 +50,15 @@ extension DateTimeFinance on DateTime {
   String get transactionDateLabel =>
       isToday ? 'Today, $shortDate' : shortDate;
 
+  /// Compact relative time, e.g. "just now", "5m ago", "3h ago", "2d ago".
+  String get timeAgo {
+    final diff = DateTime.now().difference(this);
+    if (diff.inMinutes < 1) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
+
   /// The previous calendar month.
   DateTime get previousMonth => DateTime(year, month - 1);
 

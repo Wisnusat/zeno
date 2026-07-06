@@ -5,6 +5,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/extensions/date_extensions.dart';
+import '../../../../core/services/sync_provider.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../insights/presentation/screens/category_detail_screen.dart';
 import '../../providers/balance_summary_provider.dart';
@@ -13,6 +15,8 @@ import '../../providers/home_data_providers.dart';
 import '../../../daily_budget/providers/daily_budget_provider.dart';
 import '../../../daily_budget/presentation/screens/daily_budget_screen.dart';
 import '../../../afford/presentation/screens/afford_screen.dart';
+import '../../../nudges/providers/nudge_providers.dart';
+import '../../../nudges/presentation/widgets/nudge_banner.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/recent_transaction_item.dart';
 import '../widgets/safe_to_spend_pill.dart';
@@ -26,9 +30,9 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   void _openDailyBudget(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const DailyBudgetScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const DailyBudgetScreen()));
   }
 
   @override
@@ -44,11 +48,16 @@ class HomeScreen extends ConsumerWidget {
     final summary = ref.watch(balanceSummaryProvider);
     final budget = ref.watch(dailyBudgetProvider);
     final topCats = ref.watch(topCategoriesProvider);
-    final recent = ref.watch(recentTransactionsProvider).valueOrNull ?? const [];
+    final recent =
+        ref.watch(recentTransactionsProvider).valueOrNull ?? const [];
     final cats = ref.watch(categoriesProvider).valueOrNull ?? const [];
     final catById = {for (final c in cats) c.id: c};
     final balanceHidden = ref.watch(balanceHiddenProvider);
     final displayName = ref.watch(userDisplayNameProvider).valueOrNull;
+    final lastSynced = ref.watch(lastSyncedAtProvider).valueOrNull;
+    final isStale =
+        lastSynced != null && DateTime.now().difference(lastSynced).inDays >= 7;
+    final nudge = ref.watch(topNudgeProvider);
 
     return SafeArea(
       bottom: false,
@@ -60,6 +69,14 @@ class HomeScreen extends ConsumerWidget {
           AppSpacing.huge,
         ),
         children: [
+          if (nudge != null) ...[
+            NudgeBanner(nudge: nudge),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (isStale) ...[
+            _StaleBanner(lastSynced: lastSynced),
+            const SizedBox(height: AppSpacing.md),
+          ],
           _GreetingHeader(
             name: displayName,
             email: ref.watch(currentUserProvider)?.email,
@@ -68,20 +85,18 @@ class HomeScreen extends ConsumerWidget {
           BalanceCard(
             summary: summary,
             hidden: balanceHidden,
-            onToggleHidden: () =>
-                ref.read(balanceHiddenProvider.notifier).toggle(),
+            onToggleHidden:
+                () => ref.read(balanceHiddenProvider.notifier).toggle(),
             onTap: () => _openDailyBudget(context),
           ),
           const SizedBox(height: AppSpacing.md),
-          SafeToSpendPill(
-            info: budget,
-            onTap: () => _openDailyBudget(context),
-          ),
+          SafeToSpendPill(info: budget, onTap: () => _openDailyBudget(context)),
           const SizedBox(height: AppSpacing.md),
           _AffordButton(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AffordScreen()),
-            ),
+            onTap:
+                () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const AffordScreen())),
           ),
           const SizedBox(height: AppSpacing.xl),
           if (summary.isNewUser)
@@ -96,11 +111,12 @@ class HomeScreen extends ConsumerWidget {
                   final now = DateTime.now();
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => CategoryDetailScreen(
-                        month: DateTime(now.year, now.month),
-                        categoryId: cat.id,
-                        categoryName: cat.name,
-                      ),
+                      builder:
+                          (_) => CategoryDetailScreen(
+                            month: DateTime(now.year, now.month),
+                            categoryId: cat.id,
+                            categoryName: cat.name,
+                          ),
                     ),
                   );
                 },
@@ -114,6 +130,41 @@ class HomeScreen extends ConsumerWidget {
                 RecentTransactionItem(txn: t, category: catById[t.categoryId]),
             ],
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Banner shown when the app hasn't synced in 7+ days.
+class _StaleBanner extends StatelessWidget {
+  const _StaleBanner({required this.lastSynced});
+
+  final DateTime lastSynced;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.balanceTightBg,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.cloud_off_outlined,
+            size: 16,
+            color: Color(0xFF8A5A12),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              'Last synced ${lastSynced.timeAgo}. Connect to refresh.',
+              style: AppTextStyles.caption.copyWith(color: AppColors.ink),
+            ),
+          ),
         ],
       ),
     );
@@ -145,15 +196,20 @@ class _AffordButton extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.help_outline,
-                  size: 20, color: AppColors.primary),
+              const Icon(
+                Icons.help_outline,
+                size: 20,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text('Can I afford this?',
-                    style: AppTextStyles.bodyLg),
+                child: Text('Can I afford this?', style: AppTextStyles.bodyLg),
               ),
-              const Icon(Icons.arrow_forward,
-                  size: 16, color: AppColors.inkMute),
+              const Icon(
+                Icons.arrow_forward,
+                size: 16,
+                color: AppColors.inkMute,
+              ),
             ],
           ),
         ),
@@ -236,20 +292,25 @@ class _GreetingHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasName = name != null && name!.trim().isNotEmpty;
-    final initial = hasName
-        ? name!.trim()[0].toUpperCase()
-        : ((email != null && email!.isNotEmpty)
-            ? email![0].toUpperCase()
-            : 'Z');
+    final initial =
+        hasName
+            ? name!.trim()[0].toUpperCase()
+            : ((email != null && email!.isNotEmpty)
+                ? email![0].toUpperCase()
+                : 'Z');
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(_greeting.toUpperCase(),
-                  style: AppTextStyles.microCap.copyWith(
-                      color: AppColors.inkMute, letterSpacing: 0.8)),
+              Text(
+                _greeting.toUpperCase(),
+                style: AppTextStyles.microCap.copyWith(
+                  color: AppColors.inkMute,
+                  letterSpacing: 0.8,
+                ),
+              ),
               const SizedBox(height: 3),
               Text(
                 hasName ? '${name!.trim()} 👋' : 'Your money, today',
@@ -268,8 +329,9 @@ class _GreetingHeader extends StatelessWidget {
           ),
           child: Text(
             initial,
-            style:
-                AppTextStyles.amountSm.copyWith(color: AppColors.primaryDeep),
+            style: AppTextStyles.amountSm.copyWith(
+              color: AppColors.primaryDeep,
+            ),
           ),
         ),
       ],
@@ -319,12 +381,14 @@ class _EmptyState extends StatelessWidget {
               color: AppColors.canvas,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.add_chart,
-                size: 26, color: AppColors.primary),
+            child: const Icon(
+              Icons.add_chart,
+              size: 26,
+              color: AppColors.primary,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text('Add your first transaction',
-              style: AppTextStyles.headingSm),
+          Text('Add your first transaction', style: AppTextStyles.headingSm),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Tap the + button below to log income\nor an expense and start tracking.',

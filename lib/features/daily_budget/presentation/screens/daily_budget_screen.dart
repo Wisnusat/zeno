@@ -6,6 +6,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/extensions/date_extensions.dart';
 import '../../../../core/extensions/int_extensions.dart';
+import '../../../settings/providers/user_profile_provider.dart';
 import '../../providers/daily_budget_provider.dart';
 import '../../providers/today_spend_provider.dart';
 import '../widgets/budget_breakdown_row.dart';
@@ -36,7 +37,8 @@ class _DailyBudgetScreenState extends ConsumerState<DailyBudgetScreen> {
     final displayed = _showReserve ? withReserve : withoutReserve;
     final extraPerDay = withoutReserve - withReserve;
 
-    final state = _stateFor(displayed);
+    final floor = ref.watch(dailyFloorProvider);
+    final state = _stateFor(displayed, floor);
     final remainingToday = (displayed - spentToday).clamp(0, displayed);
 
     final now = DateTime.now();
@@ -283,12 +285,12 @@ class _MonthProgress extends StatelessWidget {
 // State helpers (mirror the daily budget state thresholds)
 // ---------------------------------------------------------------------------
 
-DailyBudgetState _stateFor(int budget) {
+DailyBudgetState _stateFor(int budget, int floor) {
   if (budget == 0) return DailyBudgetState.zero;
   if (budget >= AppConstants.comfortableDailyBudget) {
     return DailyBudgetState.comfortable;
   }
-  if (budget >= AppConstants.defaultDailyFloor) {
+  if (budget >= floor) {
     return DailyBudgetState.mindful;
   }
   return DailyBudgetState.tight;

@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../home/providers/balance_summary_provider.dart';
 import '../../home/providers/home_data_providers.dart';
+import '../../settings/providers/user_profile_provider.dart';
 
 part 'daily_budget_provider.g.dart';
 
@@ -46,7 +47,7 @@ DailyBudgetInfo dailyBudget(Ref ref) {
   final raw = (balance.balanceIdr - reserved) ~/ daysRemaining;
   final dailyBudget = raw < 0 ? 0 : raw;
 
-  const floor = AppConstants.defaultDailyFloor;
+  final floor = ref.watch(dailyFloorProvider);
   const comfortable = AppConstants.comfortableDailyBudget;
 
   final (state, message) = switch (dailyBudget) {
