@@ -1,29 +1,29 @@
-import 'package:drift/drift.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/database/app_database.dart';
+import '../../../core/firestore/collection_refs.dart';
 import '../../../core/enums/nudge_type.dart';
+import '../../../core/models/models.dart';
 
-/// Access point for nudge logging + frequency-cap checks (local Drift).
+/// Access point for nudge logging + frequency-cap checks (Firestore).
 class NudgeRepository {
   NudgeRepository(this._db);
 
-  final AppDatabase _db;
+  final FirebaseFirestore _db;
   static const _uuid = Uuid();
+
+  Col _log(String userId) => nudgeLogRef(_db, userId);
 
   /// Undismissed in-app nudges from the last 30 days, newest first. Drives the
   /// home banner.
-  Stream<List<NudgeLogTableData>> watchActive(String userId) {
+  Stream<List<NudgeLogModel>> watchActive(String userId) {
     final cutoff = DateTime.now().subtract(const Duration(days: 30));
-    return (_db.select(_db.nudgeLogTable)
-          ..where((n) =>
-              n.userId.equals(userId) &
-              n.dismissedAt.isNull() &
-              n.sentAt.isBiggerThanValue(cutoff))
-          ..orderBy([
-            (n) => OrderingTerm(expression: n.sentAt, mode: OrderingMode.desc),
-          ]))
-        .watch();
+    return _log(userId)
+        .where('isDismissed', isEqualTo: false)
+        .where('sentAt', isGreaterThan: Timestamp.fromDate(cutoff))
+        .orderBy('sentAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map(NudgeLogModel.fromDoc).toList());
   }
 
   /// Log a nudge (in-app delivery).
@@ -32,44 +32,43 @@ class NudgeRepository {
     required NudgeType type,
     String? payload,
   }) {
-    return _db.into(_db.nudgeLogTable).insert(
-          NudgeLogTableCompanion.insert(
-            id: _uuid.v4(),
-            userId: userId,
-            nudgeType: type.name,
-            payload: Value(payload),
-            deliveredVia: const Value('in_app'),
-            sentAt: Value(DateTime.now()),
-          ),
-        );
+    final now = DateTime.now();
+    final model = NudgeLogModel(
+      id: _uuid.v4(),
+      userId: userId,
+      nudgeType: type.name,
+      payload: payload,
+      sentAt: now,
+      createdAt: now,
+    );
+    return _log(userId).doc(model.id).set(model.toMap());
   }
 
   /// Mark a nudge dismissed (won't re-show).
-  Future<void> dismiss(String id) {
-    return (_db.update(_db.nudgeLogTable)..where((n) => n.id.equals(id)))
-        .write(NudgeLogTableCompanion(dismissedAt: Value(DateTime.now())));
+  Future<void> dismiss(String userId, String id) {
+    return _log(userId).doc(id).update({
+      'isDismissed': true,
+      'dismissedAt': Timestamp.now(),
+    });
   }
 
   /// Most recent nudge time for the user (any type).
   Future<DateTime?> lastSentAt(String userId) async {
-    final row = await (_db.select(_db.nudgeLogTable)
-          ..where((n) => n.userId.equals(userId))
-          ..orderBy([
-            (n) => OrderingTerm(expression: n.sentAt, mode: OrderingMode.desc),
-          ])
-          ..limit(1))
-        .getSingleOrNull();
-    return row?.sentAt;
+    final snap = await _log(userId)
+        .orderBy('sentAt', descending: true)
+        .limit(1)
+        .get();
+    if (snap.docs.isEmpty) return null;
+    return NudgeLogModel.fromDoc(snap.docs.first).sentAt;
   }
 
   /// Count of nudges sent in the last 7 days.
   Future<int> weeklyCount(String userId) async {
     final cutoff = DateTime.now().subtract(const Duration(days: 7));
-    final rows = await (_db.select(_db.nudgeLogTable)
-          ..where((n) =>
-              n.userId.equals(userId) & n.sentAt.isBiggerThanValue(cutoff)))
+    final snap = await _log(userId)
+        .where('sentAt', isGreaterThan: Timestamp.fromDate(cutoff))
         .get();
-    return rows.length;
+    return snap.docs.length;
   }
 
   /// Whether a [type] nudge was already sent since [since] (used for the
@@ -80,12 +79,11 @@ class NudgeRepository {
     required DateTime since,
     String? categoryId,
   }) async {
-    final rows = await (_db.select(_db.nudgeLogTable)
-          ..where((n) =>
-              n.userId.equals(userId) &
-              n.nudgeType.equals(type.name) &
-              n.sentAt.isBiggerThanValue(since)))
+    final snap = await _log(userId)
+        .where('nudgeType', isEqualTo: type.name)
+        .where('sentAt', isGreaterThan: Timestamp.fromDate(since))
         .get();
+    final rows = snap.docs.map(NudgeLogModel.fromDoc);
     if (categoryId == null) return rows.isNotEmpty;
     return rows.any((r) => (r.payload ?? '').contains(categoryId));
   }

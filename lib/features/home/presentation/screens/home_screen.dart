@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
-import '../../../../core/extensions/date_extensions.dart';
-import '../../../../core/services/sync_provider.dart';
+import '../../../../core/models/models.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../insights/presentation/screens/category_detail_screen.dart';
 import '../../providers/balance_summary_provider.dart';
@@ -25,7 +23,7 @@ import '../../../../shared/widgets/skeleton.dart';
 
 /// The home dashboard — most-viewed screen. Answers "where am I financially
 /// right now?" at a glance: balance, daily safe-to-spend, top spending, and
-/// recent activity. All data is read locally from Drift via providers.
+/// recent activity. All data is read from the Firestore cache via providers.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -37,7 +35,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // While the first Drift emit is pending, show a skeleton instead of
+    // While the first Firestore snapshot is pending, show a skeleton instead of
     // briefly flashing the empty "new user" state.
     final monthlyAsync = ref.watch(monthlyTransactionsProvider);
     final catsAsync = ref.watch(categoriesProvider);
@@ -54,9 +52,6 @@ class HomeScreen extends ConsumerWidget {
     final catById = {for (final c in cats) c.id: c};
     final balanceHidden = ref.watch(balanceHiddenProvider);
     final displayName = ref.watch(userDisplayNameProvider).valueOrNull;
-    final lastSynced = ref.watch(lastSyncedAtProvider).valueOrNull;
-    final isStale =
-        lastSynced != null && DateTime.now().difference(lastSynced).inDays >= 7;
     final nudge = ref.watch(topNudgeProvider);
 
     return SafeArea(
@@ -71,10 +66,6 @@ class HomeScreen extends ConsumerWidget {
         children: [
           if (nudge != null) ...[
             NudgeBanner(nudge: nudge),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          if (isStale) ...[
-            _StaleBanner(lastSynced: lastSynced),
             const SizedBox(height: AppSpacing.md),
           ],
           _GreetingHeader(
@@ -126,7 +117,7 @@ class HomeScreen extends ConsumerWidget {
             if (recent.isNotEmpty) ...[
               const _SectionHeader('Recent'),
               const SizedBox(height: AppSpacing.xs),
-              for (final TransactionsTableData t in recent)
+              for (final TransactionModel t in recent)
                 RecentTransactionItem(txn: t, category: catById[t.categoryId]),
             ],
           ],
@@ -136,40 +127,6 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Banner shown when the app hasn't synced in 7+ days.
-class _StaleBanner extends StatelessWidget {
-  const _StaleBanner({required this.lastSynced});
-
-  final DateTime lastSynced;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.balanceTightBg,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.cloud_off_outlined,
-            size: 16,
-            color: Color(0xFF8A5A12),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Last synced ${lastSynced.timeAgo}. Connect to refresh.',
-              style: AppTextStyles.caption.copyWith(color: AppColors.ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Entry point to the "Can I afford this?" tool.
 class _AffordButton extends StatelessWidget {

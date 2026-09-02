@@ -1,6 +1,6 @@
 /// Type of financial transaction.
 ///
-/// Used in both Drift (local) and Supabase (remote) as an enum column.
+/// Stored on the Firestore `transactions` doc as the snake_case string.
 /// - `income` — salary, freelance, transfers in.
 /// - `expense` — all spending.
 /// - `goalContribution` — deposits to saving goals (excluded from spending insights).
@@ -9,15 +9,15 @@ enum TransactionType {
   expense,
   goalContribution;
 
-  /// Supabase stores the snake_case variant: `goal_contribution`.
-  String toSupabase() => switch (this) {
+  /// Firestore stores the snake_case variant: `goal_contribution`.
+  String toStorage() => switch (this) {
         TransactionType.income => 'income',
         TransactionType.expense => 'expense',
         TransactionType.goalContribution => 'goal_contribution',
       };
 
-  /// Parse from Supabase snake_case string.
-  static TransactionType fromSupabase(String value) => switch (value) {
+  /// Parse from the stored snake_case string.
+  static TransactionType fromStorage(String value) => switch (value) {
         'income' => TransactionType.income,
         'expense' => TransactionType.expense,
         'goal_contribution' => TransactionType.goalContribution,

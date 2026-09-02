@@ -7,14 +7,14 @@ part of 'recurring_templates_provider.dart';
 // **************************************************************************
 
 String _$recurringTemplatesHash() =>
-    r'70ce0fcb69a2e8c0c9506d792317706934d4dde8';
+    r'483fffb84fc1eca9739315144ca510baec9adb9f';
 
 /// Active recurring templates for the signed-in user.
 ///
 /// Copied from [recurringTemplates].
 @ProviderFor(recurringTemplates)
 final recurringTemplatesProvider =
-    AutoDisposeStreamProvider<List<RecurringTemplatesTableData>>.internal(
+    AutoDisposeStreamProvider<List<RecurringTemplateModel>>.internal(
       recurringTemplates,
       name: r'recurringTemplatesProvider',
       debugGetCreateSourceHash:
@@ -28,7 +28,7 @@ final recurringTemplatesProvider =
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef RecurringTemplatesRef =
-    AutoDisposeStreamProviderRef<List<RecurringTemplatesTableData>>;
+    AutoDisposeStreamProviderRef<List<RecurringTemplateModel>>;
 String _$recurringPromptHash() => r'ae303112398475bb039716e5757d00ce20eef500';
 
 /// Decides whether to show the payday recurring-confirm sheet.

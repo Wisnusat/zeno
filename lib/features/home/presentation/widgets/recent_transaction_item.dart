@@ -3,13 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
-import '../../../../core/enums/sync_status.dart';
+import '../../../../core/models/models.dart';
 import '../../../../core/enums/transaction_type.dart';
 import '../../../../core/extensions/color_extensions.dart';
 import '../../../../core/extensions/date_extensions.dart';
 import '../../../../core/extensions/int_extensions.dart';
-import '../../../../shared/widgets/offline_badge.dart';
 
 /// A single row in the "Recent" list — category glyph, name/note, date, and the
 /// signed amount (green for income, ink for expense).
@@ -21,13 +19,13 @@ class RecentTransactionItem extends StatelessWidget {
     this.onTap,
   });
 
-  final TransactionsTableData txn;
-  final CategoriesTableData? category;
+  final TransactionModel txn;
+  final CategoryModel? category;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isIncome = txn.type == TransactionType.income.toSupabase();
+    final isIncome = txn.type == TransactionType.income.toStorage();
     final amountColor = isIncome ? AppColors.success : AppColors.ink;
     final sign = isIncome ? '+' : '-';
     final glyphColor = (category?.colorHex ?? '#888780').toColor();
@@ -69,17 +67,9 @@ class RecentTransactionItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 1),
-                  Row(
-                    children: [
-                      Text(
-                        txn.transactionDate.transactionDateLabel,
-                        style: AppTextStyles.caption,
-                      ),
-                      if (txn.syncStatus == SyncStatus.pending.name) ...[
-                        const SizedBox(width: AppSpacing.sm),
-                        const OfflineBadge(),
-                      ],
-                    ],
+                  Text(
+                    txn.transactionDate.transactionDateLabel,
+                    style: AppTextStyles.caption,
                   ),
                 ],
               ),

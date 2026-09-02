@@ -1,0 +1,25 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid);
+      allow delete: if false;
+
+      // All per-user subcollections: categories, transactions,
+      // recurringTemplates, savingGoals, goalContributions, nudgeLog.
+      match /{document=**} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.createdAt is timestamp;
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}

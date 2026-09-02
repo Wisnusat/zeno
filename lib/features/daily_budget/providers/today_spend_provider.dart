@@ -13,7 +13,7 @@ int todaySpend(Ref ref) {
   final txns =
       ref.watch(monthlyTransactionsProvider).valueOrNull ?? const [];
   final now = DateTime.now();
-  final expense = TransactionType.expense.toSupabase();
+  final expense = TransactionType.expense.toStorage();
 
   var total = 0;
   for (final t in txns) {

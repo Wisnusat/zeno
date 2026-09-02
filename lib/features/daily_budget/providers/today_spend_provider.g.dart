@@ -6,7 +6,7 @@ part of 'today_spend_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$todaySpendHash() => r'3c11413fabc7e35b270fe67ab1564c89e92345e8';
+String _$todaySpendHash() => r'49987802545d4a55ebcde01720911a36ebc5ddc5';
 
 /// Total expense recorded for *today* (used by the daily budget screen to show
 /// "spent today" and "remaining today").

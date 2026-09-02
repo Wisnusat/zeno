@@ -33,8 +33,11 @@ dependencies:
 
   cupertino_icons: ^1.0.8
 
-  # --- Backend ---
-  supabase_flutter: ^2.15.0
+  # --- Backend (Firebase) ---
+  firebase_core: ^3.13.1
+  firebase_auth: ^5.7.0
+  cloud_firestore: ^5.6.12   # offline persistence is built in — no local DB
+  firebase_messaging: ^15.2.5
 
   # --- State management ---
   flutter_riverpod: ^2.6.1
@@ -43,19 +46,10 @@ dependencies:
   # --- Routing ---
   go_router: ^16.3.0
 
-  # --- Local database (offline-first) ---
-  drift: ^2.22.1
-  drift_flutter: ^0.2.4
-
-  # --- Push notifications (FCM) ---
-  firebase_core: ^3.13.1
-  firebase_messaging: ^15.2.5
-
   # --- Utilities ---
   intl: ^0.20.2           # IDR currency formatting
-  uuid: ^4.5.1            # UUID generation for local Drift records
-  connectivity_plus: ^6.1.4  # Detect online/offline for sync queue
-  shared_preferences: ^2.5.3 # Persist last-used category across sessions
+  uuid: ^4.5.1            # client-minted Firestore document ids
+  shared_preferences: ^2.5.3 # per-device prefs (last category, balance-hidden, payday prompt)
   # Inter font is bundled as an asset (see flutter.fonts below) — offline-first.
 
 dev_dependencies:
@@ -67,7 +61,6 @@ dev_dependencies:
   # --- Code generation ---
   build_runner: ^2.4.15
   riverpod_generator: ^2.6.1  # Generates Riverpod providers
-  drift_dev: ^2.22.1          # Generates Drift table/query code
 
   # --- App launcher icons ---
   flutter_launcher_icons: ^0.14.1

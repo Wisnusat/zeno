@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/database/app_database.dart';
-import '../../../core/database/database_provider.dart';
+import '../../../core/firestore/firestore_provider.dart';
+import '../../../core/models/models.dart';
 import '../../../core/enums/nudge_type.dart';
 import '../../../core/enums/transaction_type.dart';
 import '../../../core/extensions/int_extensions.dart';
@@ -18,11 +18,11 @@ part 'nudge_providers.g.dart';
 
 @riverpod
 NudgeRepository nudgeRepository(Ref ref) =>
-    NudgeRepository(ref.watch(appDatabaseProvider));
+    NudgeRepository(ref.watch(firestoreProvider));
 
 /// Undismissed in-app nudges (newest first). Drives the home banner.
 @riverpod
-Stream<List<NudgeLogTableData>> pendingNudges(Ref ref) {
+Stream<List<NudgeLogModel>> pendingNudges(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(const []);
   return ref.watch(nudgeRepositoryProvider).watchActive(userId);
@@ -30,7 +30,7 @@ Stream<List<NudgeLogTableData>> pendingNudges(Ref ref) {
 
 /// The highest-priority undismissed nudge to show, or null.
 @riverpod
-NudgeLogTableData? topNudge(Ref ref) {
+NudgeLogModel? topNudge(Ref ref) {
   final nudges = ref.watch(pendingNudgesProvider).valueOrNull ?? const [];
   if (nudges.isEmpty) return null;
   final sorted = [...nudges]..sort((a, b) {
@@ -50,7 +50,7 @@ int _priorityOf(String typeName) {
 }
 
 /// Decodes the stored payload message for display.
-String nudgeMessage(NudgeLogTableData nudge) {
+String nudgeMessage(NudgeLogModel nudge) {
   try {
     final map = jsonDecode(nudge.payload ?? '{}') as Map<String, dynamic>;
     return (map['message'] as String?) ?? '';
@@ -133,8 +133,8 @@ class NudgeEngine extends _$NudgeEngine {
     required DailyBudgetInfo budget,
     required int floor,
     required int savedAmountIdr,
-    required List<TransactionsTableData> txns,
-    required List<CategoriesTableData> cats,
+    required List<TransactionModel> txns,
+    required List<CategoryModel> cats,
     required DateTime now,
   }) {
     // 1 — Negative balance.
@@ -156,7 +156,7 @@ class NudgeEngine extends _$NudgeEngine {
     }
 
     // 3 — Category overspend (≥ 80% of its monthly budget).
-    final expenseStr = TransactionType.expense.toSupabase();
+    final expenseStr = TransactionType.expense.toStorage();
     final spendByCat = <String, int>{};
     for (final t in txns) {
       if (t.type == expenseStr) {

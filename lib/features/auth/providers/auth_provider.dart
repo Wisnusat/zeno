@@ -1,22 +1,24 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/firestore/firestore_provider.dart';
 import '../data/auth_repository.dart';
 
 part 'auth_provider.g.dart';
 
-/// Provides the [AuthRepository] singleton, backed by the global Supabase client.
+/// Provides the [AuthRepository], backed by [FirebaseAuth] + Firestore.
 @riverpod
 AuthRepository authRepository(Ref ref) {
-  return AuthRepository(Supabase.instance.client);
+  return AuthRepository(FirebaseAuth.instance, ref.watch(firestoreProvider));
 }
 
-/// Streams Supabase auth changes (sign-in, sign-out, token refresh).
+/// Streams Firebase auth changes (sign-in, sign-out, token refresh).
 ///
 /// The router listens to this to drive redirect logic.
 @riverpod
-Stream<AuthState> authState(Ref ref) {
-  return ref.watch(authRepositoryProvider).onAuthStateChange;
+Stream<User?> authState(Ref ref) {
+  return ref.watch(authRepositoryProvider).authStateChanges;
 }
 
 /// The currently signed-in user, or `null`. Recomputes on every auth change.
@@ -27,7 +29,7 @@ User? currentUser(Ref ref) {
   return ref.watch(authRepositoryProvider).currentUser;
 }
 
-/// The signed-in user's display name (from `user_profiles`).
+/// The signed-in user's display name (from the profile doc).
 @riverpod
 Future<String?> userDisplayName(Ref ref) async {
   final user = ref.watch(currentUserProvider);

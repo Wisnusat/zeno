@@ -6,7 +6,7 @@ part of 'user_profile_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$userRepositoryHash() => r'903a54c1b6748a7f5b42f6eca36def30db027a8c';
+String _$userRepositoryHash() => r'd32ac54e78aab757e886c0e286e28de093af0df5';
 
 /// See also [userRepository].
 @ProviderFor(userRepository)
@@ -24,14 +24,14 @@ final userRepositoryProvider = AutoDisposeProvider<UserRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef UserRepositoryRef = AutoDisposeProviderRef<UserRepository>;
-String _$userProfileHash() => r'b6d69a7dac2ff659b713e208fb205ea3994edd06';
+String _$userProfileHash() => r'd8b8e531ee687ed2375ad77cf060d1bd4bd6827c';
 
-/// The signed-in user's profile (local Drift stream).
+/// The signed-in user's profile (Firestore stream).
 ///
 /// Copied from [userProfile].
 @ProviderFor(userProfile)
 final userProfileProvider =
-    AutoDisposeStreamProvider<UserProfilesTableData?>.internal(
+    AutoDisposeStreamProvider<UserProfileModel?>.internal(
       userProfile,
       name: r'userProfileProvider',
       debugGetCreateSourceHash:
@@ -44,7 +44,7 @@ final userProfileProvider =
 
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
-typedef UserProfileRef = AutoDisposeStreamProviderRef<UserProfilesTableData?>;
+typedef UserProfileRef = AutoDisposeStreamProviderRef<UserProfileModel?>;
 String _$dailyFloorHash() => r'ec96bed40c16188f689eb0c7b67ac0483e0a2115';
 
 /// The user's configurable daily floor (Rp). Falls back to the default until

@@ -5,10 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
+import '../../../../core/models/models.dart';
 import '../../../../core/enums/transaction_type.dart';
 import '../../../../core/extensions/int_extensions.dart';
-import '../../../../core/services/sync_provider.dart';
 import '../../../home/providers/home_data_providers.dart';
 import '../../providers/recurring_templates_provider.dart';
 
@@ -17,12 +16,12 @@ import '../../providers/recurring_templates_provider.dart';
 class RecurringConfirmSheet extends ConsumerStatefulWidget {
   const RecurringConfirmSheet({super.key, required this.templates});
 
-  final List<RecurringTemplatesTableData> templates;
+  final List<RecurringTemplateModel> templates;
 
   /// Opens the sheet if there are templates to confirm.
   static Future<void> show(
     BuildContext context,
-    List<RecurringTemplatesTableData> templates,
+    List<RecurringTemplateModel> templates,
   ) {
     return showModalBottomSheet<void>(
       context: context,
@@ -45,15 +44,15 @@ class _RecurringConfirmSheetState
 
   Future<void> _confirm() async {
     setState(() => _saving = true);
+    final userId = ref.read(currentUserIdProvider);
     final chosen =
         widget.templates.where((t) => _selected.contains(t.id)).toList();
-    if (chosen.isNotEmpty) {
+    if (chosen.isNotEmpty && userId != null) {
       await ref
           .read(transactionRepositoryProvider)
-          .recordFromTemplates(chosen, DateTime.now());
+          .recordFromTemplates(userId, chosen, DateTime.now());
     }
     await ref.read(recurringPromptProvider.notifier).markPrompted();
-    ref.read(syncServiceProvider).flush();
     HapticFeedback.mediumImpact();
     if (mounted) Navigator.of(context).maybePop();
   }
@@ -92,7 +91,7 @@ class _RecurringConfirmSheetState
                 itemBuilder: (context, i) {
                   final t = widget.templates[i];
                   final cat = catById[t.categoryId];
-                  final isIncome = t.type == TransactionType.income.toSupabase();
+                  final isIncome = t.type == TransactionType.income.toStorage();
                   final selected = _selected.contains(t.id);
                   return InkWell(
                     onTap: () => setState(() {

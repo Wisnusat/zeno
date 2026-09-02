@@ -1,33 +1,32 @@
-import 'package:drift/drift.dart';
-import '../../../core/database/app_database.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Single access point for category data (local Drift).
+import '../../../core/firestore/collection_refs.dart';
+import '../../../core/models/models.dart';
+
+/// Single access point for category data (Firestore).
 ///
-/// System categories (`isSystem = true`, `userId = null`) are pulled from
-/// Supabase by [SyncService]; user categories are scoped to the signed-in user.
-/// All reads filter `deletedAt IS NULL`.
+/// System categories (`isSystem = true`) are seeded once per account into
+/// `users/{uid}/categories`; user categories live there too. All reads filter
+/// `isDeleted == false`.
 class CategoryRepository {
   CategoryRepository(this._db);
 
-  final AppDatabase _db;
+  final FirebaseFirestore _db;
+
+  Query<Map<String, dynamic>> _active(String userId) => categoriesRef(_db, userId)
+      .where('isDeleted', isEqualTo: false)
+      .orderBy('sortOrder');
 
   /// System + the user's own categories, ordered by `sortOrder`.
-  Stream<List<CategoriesTableData>> watchAll(String userId) {
-    return (_db.select(_db.categoriesTable)
-          ..where((c) =>
-              c.deletedAt.isNull() &
-              (c.isSystem.equals(true) | c.userId.equals(userId)))
-          ..orderBy([(c) => OrderingTerm(expression: c.sortOrder)]))
-        .watch();
+  Stream<List<CategoryModel>> watchAll(String userId) {
+    return _active(userId)
+        .snapshots()
+        .map((s) => s.docs.map(CategoryModel.fromDoc).toList());
   }
 
-  /// One-shot fetch of all active categories (system + user).
-  Future<List<CategoriesTableData>> getAll(String userId) {
-    return (_db.select(_db.categoriesTable)
-          ..where((c) =>
-              c.deletedAt.isNull() &
-              (c.isSystem.equals(true) | c.userId.equals(userId)))
-          ..orderBy([(c) => OrderingTerm(expression: c.sortOrder)]))
-        .get();
+  /// One-shot fetch of all active categories.
+  Future<List<CategoryModel>> getAll(String userId) async {
+    final snap = await _active(userId).get();
+    return snap.docs.map(CategoryModel.fromDoc).toList();
   }
 }

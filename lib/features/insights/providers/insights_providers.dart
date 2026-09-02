@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/database/app_database.dart';
+import '../../../core/models/models.dart';
 import '../../../core/enums/transaction_type.dart';
 import '../../home/providers/home_data_providers.dart';
 
@@ -75,7 +75,7 @@ class InsightsData {
 
 /// Transactions for an arbitrary [month] (family version of the home stream).
 @riverpod
-Stream<List<TransactionsTableData>> monthTransactions(
+Stream<List<TransactionModel>> monthTransactions(
   Ref ref,
   DateTime month,
 ) {
@@ -111,8 +111,8 @@ InsightsData categoryBreakdown(Ref ref, DateTime month) {
   final cats = ref.watch(categoriesProvider).valueOrNull ?? const [];
   final catById = {for (final c in cats) c.id: c};
 
-  final expenseStr = TransactionType.expense.toSupabase();
-  final incomeStr = TransactionType.income.toSupabase();
+  final expenseStr = TransactionType.expense.toStorage();
+  final incomeStr = TransactionType.income.toStorage();
 
   var income = 0;
   var expense = 0;
@@ -138,7 +138,7 @@ InsightsData categoryBreakdown(Ref ref, DateTime month) {
 
   final breakdown = <CategoryBreakdownItem>[
     for (final e in sorted)
-      if (catById[e.key] case final CategoriesTableData c)
+      if (catById[e.key] case final CategoryModel c)
         CategoryBreakdownItem(
           id: c.id,
           name: c.name,
@@ -161,7 +161,7 @@ InsightsData categoryBreakdown(Ref ref, DateTime month) {
 
 /// All transactions in [categoryId] for [month], newest first (drill-down).
 @riverpod
-List<TransactionsTableData> transactionsByCategory(
+List<TransactionModel> transactionsByCategory(
   Ref ref,
   DateTime month,
   String categoryId,

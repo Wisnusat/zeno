@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
+import '../../../../core/models/models.dart';
 import '../../../../core/enums/goal_status.dart';
 import '../../../../core/extensions/int_extensions.dart';
 import '../../providers/goal_providers.dart';
@@ -13,7 +13,7 @@ import '../../providers/goal_providers.dart';
 class GoalCard extends StatelessWidget {
   const GoalCard({super.key, required this.goal, this.onTap});
 
-  final SavingGoalsTableData goal;
+  final SavingGoalModel goal;
   final VoidCallback? onTap;
 
   @override

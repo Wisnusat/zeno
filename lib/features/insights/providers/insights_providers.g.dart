@@ -6,7 +6,7 @@ part of 'insights_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$monthTransactionsHash() => r'97f15e375274597dd0ac085d15b475316517437d';
+String _$monthTransactionsHash() => r'8d6479940133559f369a0776ec996791aaacd982';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -39,7 +39,7 @@ const monthTransactionsProvider = MonthTransactionsFamily();
 ///
 /// Copied from [monthTransactions].
 class MonthTransactionsFamily
-    extends Family<AsyncValue<List<TransactionsTableData>>> {
+    extends Family<AsyncValue<List<TransactionModel>>> {
   /// Transactions for an arbitrary [month] (family version of the home stream).
   ///
   /// Copied from [monthTransactions].
@@ -78,7 +78,7 @@ class MonthTransactionsFamily
 ///
 /// Copied from [monthTransactions].
 class MonthTransactionsProvider
-    extends AutoDisposeStreamProvider<List<TransactionsTableData>> {
+    extends AutoDisposeStreamProvider<List<TransactionModel>> {
   /// Transactions for an arbitrary [month] (family version of the home stream).
   ///
   /// Copied from [monthTransactions].
@@ -111,7 +111,7 @@ class MonthTransactionsProvider
 
   @override
   Override overrideWith(
-    Stream<List<TransactionsTableData>> Function(MonthTransactionsRef provider)
+    Stream<List<TransactionModel>> Function(MonthTransactionsRef provider)
     create,
   ) {
     return ProviderOverride(
@@ -129,8 +129,7 @@ class MonthTransactionsProvider
   }
 
   @override
-  AutoDisposeStreamProviderElement<List<TransactionsTableData>>
-  createElement() {
+  AutoDisposeStreamProviderElement<List<TransactionModel>> createElement() {
     return _MonthTransactionsProviderElement(this);
   }
 
@@ -151,13 +150,13 @@ class MonthTransactionsProvider
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 mixin MonthTransactionsRef
-    on AutoDisposeStreamProviderRef<List<TransactionsTableData>> {
+    on AutoDisposeStreamProviderRef<List<TransactionModel>> {
   /// The parameter `month` of this provider.
   DateTime get month;
 }
 
 class _MonthTransactionsProviderElement
-    extends AutoDisposeStreamProviderElement<List<TransactionsTableData>>
+    extends AutoDisposeStreamProviderElement<List<TransactionModel>>
     with MonthTransactionsRef {
   _MonthTransactionsProviderElement(super.provider);
 
@@ -187,7 +186,7 @@ final firstTransactionMonthProvider =
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef FirstTransactionMonthRef = AutoDisposeFutureProviderRef<DateTime?>;
-String _$categoryBreakdownHash() => r'64ef65addfafac302100b9f86699e0e200fe7586';
+String _$categoryBreakdownHash() => r'e15bd1533546479f32e19ff687a5a8813e41c261';
 
 /// Category breakdown + summary for [month], including month-over-month deltas.
 ///
@@ -321,7 +320,7 @@ class _CategoryBreakdownProviderElement
 }
 
 String _$transactionsByCategoryHash() =>
-    r'6cd36faf9b7981b373cc6772f0222000efab1397';
+    r'9ef0cac609c407ca4a22e8697e88b80fc2ec50f6';
 
 /// All transactions in [categoryId] for [month], newest first (drill-down).
 ///
@@ -332,7 +331,7 @@ const transactionsByCategoryProvider = TransactionsByCategoryFamily();
 /// All transactions in [categoryId] for [month], newest first (drill-down).
 ///
 /// Copied from [transactionsByCategory].
-class TransactionsByCategoryFamily extends Family<List<TransactionsTableData>> {
+class TransactionsByCategoryFamily extends Family<List<TransactionModel>> {
   /// All transactions in [categoryId] for [month], newest first (drill-down).
   ///
   /// Copied from [transactionsByCategory].
@@ -371,7 +370,7 @@ class TransactionsByCategoryFamily extends Family<List<TransactionsTableData>> {
 ///
 /// Copied from [transactionsByCategory].
 class TransactionsByCategoryProvider
-    extends AutoDisposeProvider<List<TransactionsTableData>> {
+    extends AutoDisposeProvider<List<TransactionModel>> {
   /// All transactions in [categoryId] for [month], newest first (drill-down).
   ///
   /// Copied from [transactionsByCategory].
@@ -411,8 +410,7 @@ class TransactionsByCategoryProvider
 
   @override
   Override overrideWith(
-    List<TransactionsTableData> Function(TransactionsByCategoryRef provider)
-    create,
+    List<TransactionModel> Function(TransactionsByCategoryRef provider) create,
   ) {
     return ProviderOverride(
       origin: this,
@@ -430,7 +428,7 @@ class TransactionsByCategoryProvider
   }
 
   @override
-  AutoDisposeProviderElement<List<TransactionsTableData>> createElement() {
+  AutoDisposeProviderElement<List<TransactionModel>> createElement() {
     return _TransactionsByCategoryProviderElement(this);
   }
 
@@ -454,7 +452,7 @@ class TransactionsByCategoryProvider
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 mixin TransactionsByCategoryRef
-    on AutoDisposeProviderRef<List<TransactionsTableData>> {
+    on AutoDisposeProviderRef<List<TransactionModel>> {
   /// The parameter `month` of this provider.
   DateTime get month;
 
@@ -463,7 +461,7 @@ mixin TransactionsByCategoryRef
 }
 
 class _TransactionsByCategoryProviderElement
-    extends AutoDisposeProviderElement<List<TransactionsTableData>>
+    extends AutoDisposeProviderElement<List<TransactionModel>>
     with TransactionsByCategoryRef {
   _TransactionsByCategoryProviderElement(super.provider);
 

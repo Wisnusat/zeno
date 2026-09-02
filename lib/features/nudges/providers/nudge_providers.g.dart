@@ -6,7 +6,7 @@ part of 'nudge_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$nudgeRepositoryHash() => r'004b7b4799a5c3505020217f42e20f43bb7aa643';
+String _$nudgeRepositoryHash() => r'60a5403298142031c32b7892a819be5191a74e04';
 
 /// See also [nudgeRepository].
 @ProviderFor(nudgeRepository)
@@ -24,14 +24,14 @@ final nudgeRepositoryProvider = AutoDisposeProvider<NudgeRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef NudgeRepositoryRef = AutoDisposeProviderRef<NudgeRepository>;
-String _$pendingNudgesHash() => r'b23d8915b07cd57c288ac87c74f83049c9997ec7';
+String _$pendingNudgesHash() => r'6276b1bce2e63516eae28c87c928e33ae7be166a';
 
 /// Undismissed in-app nudges (newest first). Drives the home banner.
 ///
 /// Copied from [pendingNudges].
 @ProviderFor(pendingNudges)
 final pendingNudgesProvider =
-    AutoDisposeStreamProvider<List<NudgeLogTableData>>.internal(
+    AutoDisposeStreamProvider<List<NudgeLogModel>>.internal(
       pendingNudges,
       name: r'pendingNudgesProvider',
       debugGetCreateSourceHash:
@@ -44,15 +44,14 @@ final pendingNudgesProvider =
 
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
-typedef PendingNudgesRef =
-    AutoDisposeStreamProviderRef<List<NudgeLogTableData>>;
-String _$topNudgeHash() => r'2abaa1be48e752082f5e216cbb03f1b0360c1958';
+typedef PendingNudgesRef = AutoDisposeStreamProviderRef<List<NudgeLogModel>>;
+String _$topNudgeHash() => r'ee6a1310189b2f187e8e5cfdcde8f0aee998279e';
 
 /// The highest-priority undismissed nudge to show, or null.
 ///
 /// Copied from [topNudge].
 @ProviderFor(topNudge)
-final topNudgeProvider = AutoDisposeProvider<NudgeLogTableData?>.internal(
+final topNudgeProvider = AutoDisposeProvider<NudgeLogModel?>.internal(
   topNudge,
   name: r'topNudgeProvider',
   debugGetCreateSourceHash:
@@ -63,8 +62,8 @@ final topNudgeProvider = AutoDisposeProvider<NudgeLogTableData?>.internal(
 
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
-typedef TopNudgeRef = AutoDisposeProviderRef<NudgeLogTableData?>;
-String _$nudgeEngineHash() => r'1f990bb5e78d2c518c42329175c27bda83bad60b';
+typedef TopNudgeRef = AutoDisposeProviderRef<NudgeLogModel?>;
+String _$nudgeEngineHash() => r'cf27cea6f9e15654d33c0a680751ef7d97e45490';
 
 /// Evaluates nudge triggers on every transaction save and logs at most one
 /// (highest priority) in-app nudge, respecting frequency caps.

@@ -1,73 +1,69 @@
-import 'package:drift/drift.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uuid/uuid.dart';
-import '../../../core/database/app_database.dart';
-import '../../../core/enums/sync_status.dart';
 
-/// Single access point for transaction data (local Drift, offline-first).
+import '../../../core/firestore/collection_refs.dart';
+import '../../../core/models/models.dart';
+
+/// Single access point for transaction data (Firestore, offline-first via the
+/// SDK's local cache).
 ///
-/// All reads filter `deletedAt IS NULL`. Writes default to
-/// `sync_status = pending` so the (future) SyncQueue can flush them.
+/// All reads filter `isDeleted == false`. Writes are optimistic — the SDK
+/// queues them while offline and syncs on reconnect.
 class TransactionRepository {
   TransactionRepository(this._db);
 
-  final AppDatabase _db;
+  final FirebaseFirestore _db;
   static const _uuid = Uuid();
 
+  Col _txns(String userId) => transactionsRef(_db, userId);
+  Col _templates(String userId) => recurringTemplatesRef(_db, userId);
+
   /// All of the user's transactions within [month] (income + expense),
-  /// newest first. Aggregates (balance, by-type, top categories) are derived
-  /// from this single stream to avoid extra queries.
-  Stream<List<TransactionsTableData>> watchMonth(String userId, DateTime month) {
+  /// newest first.
+  Stream<List<TransactionModel>> watchMonth(String userId, DateTime month) {
     final start = DateTime(month.year, month.month, 1);
     final end = DateTime(month.year, month.month + 1, 0, 23, 59, 59);
-    return (_db.select(_db.transactionsTable)
-          ..where((t) =>
-              t.userId.equals(userId) &
-              t.deletedAt.isNull() &
-              t.transactionDate.isBetweenValues(start, end))
-          ..orderBy([
-            (t) => OrderingTerm(
-                expression: t.transactionDate, mode: OrderingMode.desc),
-            (t) =>
-                OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
-          ]))
-        .watch();
+    return _txns(userId)
+        .where('isDeleted', isEqualTo: false)
+        .where('transactionDate',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(start))
+        .where('transactionDate', isLessThanOrEqualTo: Timestamp.fromDate(end))
+        .orderBy('transactionDate', descending: true)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map(TransactionModel.fromDoc).toList());
   }
 
   /// The user's most recent transactions across all dates.
-  Stream<List<TransactionsTableData>> watchRecent(
-    String userId, {
-    int limit = 5,
-  }) {
-    return (_db.select(_db.transactionsTable)
-          ..where((t) => t.userId.equals(userId) & t.deletedAt.isNull())
-          ..orderBy([
-            (t) => OrderingTerm(
-                expression: t.transactionDate, mode: OrderingMode.desc),
-            (t) =>
-                OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
-          ])
-          ..limit(limit))
-        .watch();
+  Stream<List<TransactionModel>> watchRecent(String userId, {int limit = 5}) {
+    return _txns(userId)
+        .where('isDeleted', isEqualTo: false)
+        .orderBy('transactionDate', descending: true)
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((s) => s.docs.map(TransactionModel.fromDoc).toList());
   }
 
-  /// The earliest transaction date for the user (used to bound the month
-  /// selector). Null when there are no transactions yet.
+  /// The earliest transaction date for the user. Null when there are none.
   Future<DateTime?> earliestTransactionDate(String userId) async {
-    final query = _db.select(_db.transactionsTable)
-      ..where((t) => t.userId.equals(userId) & t.deletedAt.isNull())
-      ..orderBy([(t) => OrderingTerm(expression: t.transactionDate)])
-      ..limit(1);
-    final row = await query.getSingleOrNull();
-    return row?.transactionDate;
+    final snap = await _txns(userId)
+        .where('isDeleted', isEqualTo: false)
+        .orderBy('transactionDate')
+        .limit(1)
+        .get();
+    if (snap.docs.isEmpty) return null;
+    return TransactionModel.fromDoc(snap.docs.first).transactionDate;
   }
 
-  /// Insert a new transaction (defaults to `sync_status = pending`).
-  Future<void> insert(TransactionsTableCompanion txn) {
-    return _db.into(_db.transactionsTable).insert(txn);
+  /// Insert a new transaction.
+  Future<void> insert(TransactionModel txn) {
+    return _txns(txn.userId).doc(txn.id).set(txn.toMap());
   }
 
-  /// Whether a same amount + category + type already exists within
-  /// [AppConstants.duplicateWindowDays] of [date] (feature spec edge case).
+  /// Whether a same amount + category + type already exists within a day of
+  /// [date]. Queries by category + date range, then filters in memory to avoid
+  /// a wide composite index.
   Future<bool> hasPotentialDuplicate({
     required String userId,
     required int amountIdr,
@@ -77,49 +73,42 @@ class TransactionRepository {
   }) async {
     final from = date.subtract(const Duration(days: 1));
     final to = date.add(const Duration(days: 1));
-    final match = await (_db.select(_db.transactionsTable)
-          ..where((t) =>
-              t.userId.equals(userId) &
-              t.deletedAt.isNull() &
-              t.amountIdr.equals(amountIdr) &
-              t.categoryId.equals(categoryId) &
-              t.type.equals(type) &
-              t.transactionDate.isBetweenValues(from, to))
-          ..limit(1))
+    final snap = await _txns(userId)
+        .where('categoryId', isEqualTo: categoryId)
+        .where('transactionDate',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+        .where('transactionDate', isLessThanOrEqualTo: Timestamp.fromDate(to))
         .get();
-    return match.isNotEmpty;
+    return snap.docs.map(TransactionModel.fromDoc).any(
+          (t) => !t.isDeleted && t.amountIdr == amountIdr && t.type == type,
+        );
   }
 
-  /// Soft-delete: sets `deleted_at = now()` and marks the row pending re-sync.
-  Future<void> softDelete(String id) {
-    return (_db.update(_db.transactionsTable)..where((t) => t.id.equals(id)))
-        .write(
-      TransactionsTableCompanion(
-        deletedAt: Value(DateTime.now()),
-        updatedAt: Value(DateTime.now()),
-        syncStatus: Value(SyncStatus.pending.name),
-      ),
-    );
+  /// Soft-delete: sets `isDeleted = true` and stamps `deletedAt`.
+  Future<void> softDelete(String userId, String id) {
+    final now = Timestamp.now();
+    return _txns(userId).doc(id).update({
+      'isDeleted': true,
+      'deletedAt': now,
+      'updatedAt': now,
+    });
   }
 
-  /// Update an existing transaction.
-  Future<void> update(TransactionsTableCompanion txn) {
-    return _db.update(_db.transactionsTable).replace(txn);
+  /// Replace an existing transaction.
+  Future<void> update(TransactionModel txn) {
+    return _txns(txn.userId).doc(txn.id).set(txn.toMap());
   }
 
   // --- Recurring templates ------------------------------------------------
 
   /// Active recurring templates for the user.
-  Stream<List<RecurringTemplatesTableData>> watchActiveTemplates(
-    String userId,
-  ) {
-    return (_db.select(_db.recurringTemplatesTable)
-          ..where((t) =>
-              t.userId.equals(userId) &
-              t.deletedAt.isNull() &
-              t.isActive.equals(true))
-          ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
-        .watch();
+  Stream<List<RecurringTemplateModel>> watchActiveTemplates(String userId) {
+    return _templates(userId)
+        .where('isDeleted', isEqualTo: false)
+        .where('isActive', isEqualTo: true)
+        .orderBy('createdAt')
+        .snapshots()
+        .map((s) => s.docs.map(RecurringTemplateModel.fromDoc).toList());
   }
 
   /// Create a recurring template (from a transaction flagged recurring).
@@ -132,49 +121,47 @@ class TransactionRepository {
     required int dayOfMonth,
   }) {
     final now = DateTime.now();
-    return _db.into(_db.recurringTemplatesTable).insert(
-          RecurringTemplatesTableCompanion.insert(
-            id: _uuid.v4(),
-            userId: userId,
-            amountIdr: amountIdr,
-            type: type,
-            categoryId: categoryId,
-            note: Value(note),
-            dayOfMonth: dayOfMonth,
-            createdAt: Value(now),
-            updatedAt: Value(now),
-          ),
-        );
+    final model = RecurringTemplateModel(
+      id: _uuid.v4(),
+      userId: userId,
+      amountIdr: amountIdr,
+      type: type,
+      categoryId: categoryId,
+      note: note,
+      dayOfMonth: dayOfMonth,
+      createdAt: now,
+      updatedAt: now,
+    );
+    return _templates(userId).doc(model.id).set(model.toMap());
   }
 
   /// Batch-insert transactions from [templates] dated [date]. Each row links
-  /// back to its template via `recurring_template_id`.
+  /// back to its template via `recurringTemplateId`.
   Future<void> recordFromTemplates(
-    List<RecurringTemplatesTableData> templates,
+    String userId,
+    List<RecurringTemplateModel> templates,
     DateTime date,
   ) async {
     if (templates.isEmpty) return;
     final now = DateTime.now();
-    await _db.batch((b) {
-      for (final t in templates) {
-        b.insert(
-          _db.transactionsTable,
-          TransactionsTableCompanion.insert(
-            id: _uuid.v4(),
-            userId: t.userId,
-            amountIdr: t.amountIdr,
-            type: t.type,
-            categoryId: t.categoryId,
-            note: Value(t.note),
-            transactionDate: DateTime(date.year, date.month, date.day),
-            isRecurring: const Value(true),
-            recurringTemplateId: Value(t.id),
-            syncStatus: Value(SyncStatus.pending.name),
-            createdAt: Value(now),
-            updatedAt: Value(now),
-          ),
-        );
-      }
-    });
+    final day = DateTime(date.year, date.month, date.day);
+    final batch = _db.batch();
+    for (final t in templates) {
+      final model = TransactionModel(
+        id: _uuid.v4(),
+        userId: userId,
+        amountIdr: t.amountIdr,
+        type: t.type,
+        categoryId: t.categoryId,
+        note: t.note,
+        transactionDate: day,
+        isRecurring: true,
+        recurringTemplateId: t.id,
+        createdAt: now,
+        updatedAt: now,
+      );
+      batch.set(_txns(userId).doc(model.id), model.toMap());
+    }
+    await batch.commit();
   }
 }

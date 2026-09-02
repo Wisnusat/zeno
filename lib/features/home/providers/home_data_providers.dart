@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/database/app_database.dart';
-import '../../../core/database/database_provider.dart';
+import '../../../core/firestore/firestore_provider.dart';
+import '../../../core/models/models.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../goals/data/goal_repository.dart';
 import '../../transactions/data/category_repository.dart';
@@ -16,7 +16,7 @@ part 'home_data_providers.g.dart';
 
 /// The signed-in user's id, or `null` when logged out.
 @riverpod
-String? currentUserId(Ref ref) => ref.watch(currentUserProvider)?.id;
+String? currentUserId(Ref ref) => ref.watch(currentUserProvider)?.uid;
 
 // ---------------------------------------------------------------------------
 // Repositories
@@ -24,23 +24,23 @@ String? currentUserId(Ref ref) => ref.watch(currentUserProvider)?.id;
 
 @riverpod
 CategoryRepository categoryRepository(Ref ref) =>
-    CategoryRepository(ref.watch(appDatabaseProvider));
+    CategoryRepository(ref.watch(firestoreProvider));
 
 @riverpod
 TransactionRepository transactionRepository(Ref ref) =>
-    TransactionRepository(ref.watch(appDatabaseProvider));
+    TransactionRepository(ref.watch(firestoreProvider));
 
 @riverpod
 GoalRepository goalRepository(Ref ref) =>
-    GoalRepository(ref.watch(appDatabaseProvider));
+    GoalRepository(ref.watch(firestoreProvider));
 
 // ---------------------------------------------------------------------------
-// Raw data streams (local Drift)
+// Raw data streams (Firestore)
 // ---------------------------------------------------------------------------
 
 /// All active categories (system + user) for the signed-in user.
 @riverpod
-Stream<List<CategoriesTableData>> categories(Ref ref) {
+Stream<List<CategoryModel>> categories(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(const []);
   return ref.watch(categoryRepositoryProvider).watchAll(userId);
@@ -48,7 +48,7 @@ Stream<List<CategoriesTableData>> categories(Ref ref) {
 
 /// All of the current calendar month's transactions, newest first.
 @riverpod
-Stream<List<TransactionsTableData>> monthlyTransactions(Ref ref) {
+Stream<List<TransactionModel>> monthlyTransactions(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(const []);
   return ref
@@ -58,7 +58,7 @@ Stream<List<TransactionsTableData>> monthlyTransactions(Ref ref) {
 
 /// The 5 most recent transactions across all dates.
 @riverpod
-Stream<List<TransactionsTableData>> recentTransactions(Ref ref) {
+Stream<List<TransactionModel>> recentTransactions(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(const []);
   return ref.watch(transactionRepositoryProvider).watchRecent(userId, limit: 5);
@@ -66,7 +66,7 @@ Stream<List<TransactionsTableData>> recentTransactions(Ref ref) {
 
 /// Active saving goals (used to reserve money from the daily budget).
 @riverpod
-Stream<List<SavingGoalsTableData>> activeSavingGoals(Ref ref) {
+Stream<List<SavingGoalModel>> activeSavingGoals(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(const []);
   return ref.watch(goalRepositoryProvider).watchActiveGoals(userId);

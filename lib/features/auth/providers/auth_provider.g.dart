@@ -6,9 +6,9 @@ part of 'auth_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$authRepositoryHash() => r'b9113114874a44d746f3b71d30ba28ae369a441f';
+String _$authRepositoryHash() => r'4a5049adc385bc45305f86c1797b495165fd7645';
 
-/// Provides the [AuthRepository] singleton, backed by the global Supabase client.
+/// Provides the [AuthRepository], backed by [FirebaseAuth] + Firestore.
 ///
 /// Copied from [authRepository].
 @ProviderFor(authRepository)
@@ -26,15 +26,15 @@ final authRepositoryProvider = AutoDisposeProvider<AuthRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef AuthRepositoryRef = AutoDisposeProviderRef<AuthRepository>;
-String _$authStateHash() => r'40b6f16a58dcce0a0cb66f03067d54117c25edeb';
+String _$authStateHash() => r'c88cb36d6c93a5c7df685b2918f2d0f0710965a0';
 
-/// Streams Supabase auth changes (sign-in, sign-out, token refresh).
+/// Streams Firebase auth changes (sign-in, sign-out, token refresh).
 ///
 /// The router listens to this to drive redirect logic.
 ///
 /// Copied from [authState].
 @ProviderFor(authState)
-final authStateProvider = AutoDisposeStreamProvider<AuthState>.internal(
+final authStateProvider = AutoDisposeStreamProvider<User?>.internal(
   authState,
   name: r'authStateProvider',
   debugGetCreateSourceHash:
@@ -45,7 +45,7 @@ final authStateProvider = AutoDisposeStreamProvider<AuthState>.internal(
 
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
-typedef AuthStateRef = AutoDisposeStreamProviderRef<AuthState>;
+typedef AuthStateRef = AutoDisposeStreamProviderRef<User?>;
 String _$currentUserHash() => r'7d6e5518afc243e9185da2a69611bc3d640da14b';
 
 /// The currently signed-in user, or `null`. Recomputes on every auth change.
@@ -66,7 +66,7 @@ final currentUserProvider = AutoDisposeProvider<User?>.internal(
 typedef CurrentUserRef = AutoDisposeProviderRef<User?>;
 String _$userDisplayNameHash() => r'78c0723dae5fc508f8362ff01154b3ca20a08674';
 
-/// The signed-in user's display name (from `user_profiles`).
+/// The signed-in user's display name (from the profile doc).
 ///
 /// Copied from [userDisplayName].
 @ProviderFor(userDisplayName)

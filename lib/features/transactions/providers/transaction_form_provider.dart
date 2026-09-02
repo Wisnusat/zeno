@@ -1,10 +1,8 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/database/app_database.dart';
-import '../../../core/enums/sync_status.dart';
+import '../../../core/models/models.dart';
 import '../../../core/enums/transaction_type.dart';
 import '../../../core/extensions/string_extensions.dart';
 import '../../home/providers/home_data_providers.dart';
@@ -58,8 +56,8 @@ class TransactionFormState {
 
 const _uuid = Uuid();
 
-/// Drives the record-transaction bottom sheet. Writes to Drift first
-/// (`sync_status = pending`); the home streams update optimistically.
+/// Drives the record-transaction bottom sheet. Writes to Firestore optimistically
+/// (queued while offline); the home streams update immediately from the cache.
 @riverpod
 class TransactionForm extends _$TransactionForm {
   @override
@@ -140,12 +138,12 @@ class TransactionForm extends _$TransactionForm {
           userId: userId,
           amountIdr: state.amountIdr,
           categoryId: categoryId,
-          type: state.type.toSupabase(),
+          type: state.type.toStorage(),
           date: state.date,
         );
   }
 
-  /// Validate and insert the transaction into Drift. Returns true on success.
+  /// Validate and insert the transaction into Firestore. Returns true on success.
   Future<bool> save() async {
     final userId = ref.read(currentUserIdProvider);
     final categoryId = state.categoryId;
@@ -155,18 +153,17 @@ class TransactionForm extends _$TransactionForm {
     final now = DateTime.now();
 
     await ref.read(transactionRepositoryProvider).insert(
-          TransactionsTableCompanion.insert(
+          TransactionModel(
             id: _uuid.v4(),
             userId: userId,
             amountIdr: state.amountIdr,
-            type: state.type.toSupabase(),
+            type: state.type.toStorage(),
             categoryId: categoryId,
             transactionDate: state.date,
-            note: Value(state.note.trimToNull),
-            isRecurring: Value(state.isRecurring),
-            syncStatus: Value(SyncStatus.pending.name),
-            createdAt: Value(now),
-            updatedAt: Value(now),
+            note: state.note.trimToNull,
+            isRecurring: state.isRecurring,
+            createdAt: now,
+            updatedAt: now,
           ),
         );
 
@@ -175,7 +172,7 @@ class TransactionForm extends _$TransactionForm {
       await ref.read(transactionRepositoryProvider).insertTemplate(
             userId: userId,
             amountIdr: state.amountIdr,
-            type: state.type.toSupabase(),
+            type: state.type.toStorage(),
             categoryId: categoryId,
             note: state.note.trimToNull,
             dayOfMonth: state.date.day,

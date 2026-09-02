@@ -1,6 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -30,10 +30,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _obscurePassword = true;
   String? _errorMessage;
 
-  /// Set when sign-up succeeds but the account still needs email verification
-  /// (email confirmation is enabled in Supabase). Holds the address we sent to.
-  String? _verificationEmail;
-
   @override
   void dispose() {
     _emailController.dispose();
@@ -56,18 +52,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     try {
       if (_isSignUp) {
-        final hasSession = await repo.signUp(email: email, password: password);
-        // No session => email confirmation is on. Show a verify panel instead
-        // of failing silently. With a session, the router redirect takes over.
-        if (!hasSession && mounted) {
-          setState(() => _verificationEmail = email);
-        }
+        await repo.signUp(email: email, password: password);
       } else {
         await repo.signInWithEmail(email: email, password: password);
       }
       // No manual navigation — the router redirect reacts to auth state.
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _errorMessage = e.message);
+    } on FirebaseAuthException catch (e) {
+      if (mounted) setState(() => _errorMessage = _friendlyAuthError(e));
     } catch (_) {
       if (mounted) {
         setState(
@@ -101,16 +92,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 440),
-                        child: _verificationEmail != null
-                            ? _VerifyEmailPanel(
-                                email: _verificationEmail!,
-                                onBack: () => setState(() {
-                                  _verificationEmail = null;
-                                  _isSignUp = false;
-                                  _errorMessage = null;
-                                }),
-                              )
-                            : Form(
+                        child: Form(
                           key: _formKey,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -268,68 +250,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// Shown after sign-up when the account needs email verification.
-class _VerifyEmailPanel extends StatelessWidget {
-  const _VerifyEmailPanel({required this.email, required this.onBack});
-
-  final String email;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: AppSpacing.xl),
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.primarySubdued,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-          ),
-          child: const Icon(
-            Icons.mark_email_unread_outlined,
-            size: 28,
-            color: AppColors.primaryDeep,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          'Check your email',
-          style: AppTextStyles.displayXl.copyWith(letterSpacing: -1.6),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text.rich(
-          TextSpan(
-            style: AppTextStyles.bodyLg.copyWith(
-              color: AppColors.inkSecondary,
-            ),
-            children: [
-              const TextSpan(text: 'We sent a verification link to '),
-              TextSpan(
-                text: email,
-                style: AppTextStyles.bodyLg.copyWith(color: AppColors.ink),
-              ),
-              const TextSpan(
-                text: '.\nTap it to confirm, then sign in below.',
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'The link expires after a while — if it says expired, sign up '
-          'again to get a fresh one.',
-          style: AppTextStyles.caption.copyWith(color: AppColors.inkMute),
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        ElevatedButton(
-          onPressed: onBack,
-          child: const Text('Back to sign in'),
-        ),
-      ],
-    );
+/// Maps common [FirebaseAuthException] codes to friendly copy.
+String _friendlyAuthError(FirebaseAuthException e) {
+  switch (e.code) {
+    case 'invalid-credential':
+    case 'wrong-password':
+    case 'user-not-found':
+      return 'Email or password is incorrect.';
+    case 'invalid-email':
+      return 'That email address looks invalid.';
+    case 'email-already-in-use':
+      return 'That email is already registered. Try signing in.';
+    case 'weak-password':
+      return 'Password is too weak — use at least 6 characters.';
+    case 'network-request-failed':
+      return 'You appear to be offline. Check your connection.';
+    case 'too-many-requests':
+      return 'Too many attempts. Wait a moment and try again.';
+    default:
+      return e.message ?? 'Authentication failed (${e.code}).';
   }
 }
 

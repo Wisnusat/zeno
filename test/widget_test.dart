@@ -1,30 +1,33 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zeno/features/auth/presentation/widgets/auth_gate.dart';
 
-import 'package:zeno/main.dart';
-
+/// The full app can't be pumped in a plain unit test (it needs
+/// `Firebase.initializeApp`). Cover the pure redirect gate instead — the piece
+/// most likely to regress during backend changes.
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const ZenoApp());
+  group('AuthGate.redirect', () {
+    test('logged out -> /login', () {
+      const gate = AuthGate(isLoggedIn: false, onboardingComplete: false);
+      expect(gate.redirect('/home'), '/login');
+      expect(gate.redirect('/login'), isNull);
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('logged in, onboarding still loading -> /splash', () {
+      const gate = AuthGate(isLoggedIn: true, onboardingComplete: null);
+      expect(gate.redirect('/home'), '/splash');
+      expect(gate.redirect('/splash'), isNull);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('logged in, onboarding incomplete -> /onboarding', () {
+      const gate = AuthGate(isLoggedIn: true, onboardingComplete: false);
+      expect(gate.redirect('/home'), '/onboarding');
+      expect(gate.redirect('/onboarding'), isNull);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('fully authed bounces away from auth routes, stays on app routes', () {
+      const gate = AuthGate(isLoggedIn: true, onboardingComplete: true);
+      expect(gate.redirect('/login'), '/home');
+      expect(gate.redirect('/home'), isNull);
+    });
   });
 }

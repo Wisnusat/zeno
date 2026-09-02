@@ -6,10 +6,10 @@ part of 'transaction_form_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$transactionFormHash() => r'6acfa55d8dc48394e20853231ee0ace9dda3f547';
+String _$transactionFormHash() => r'279e6c698db3786d1044f92c51447ad277205ccd';
 
-/// Drives the record-transaction bottom sheet. Writes to Drift first
-/// (`sync_status = pending`); the home streams update optimistically.
+/// Drives the record-transaction bottom sheet. Writes to Firestore optimistically
+/// (queued while offline); the home streams update immediately from the cache.
 ///
 /// Copied from [TransactionForm].
 @ProviderFor(TransactionForm)

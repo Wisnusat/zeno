@@ -6,7 +6,7 @@ part of 'balance_summary_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$balanceSummaryHash() => r'a7c7635889a20cfd0af43d1687332f0cf981f1c7';
+String _$balanceSummaryHash() => r'2fd57fa676db094a645504ad6a34bb5cba5b7575';
 
 /// Derives the balance card state + message from this month's transactions.
 ///
@@ -26,7 +26,7 @@ final balanceSummaryProvider = AutoDisposeProvider<BalanceSummary>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef BalanceSummaryRef = AutoDisposeProviderRef<BalanceSummary>;
-String _$topCategoriesHash() => r'f5387ba38ae2265a85f54ebe3c98c0f5f4cb28fe';
+String _$topCategoriesHash() => r'5c2f47dc990616586053e1d496afed597e904115';
 
 /// Top 3 expense categories for the current month, sorted by spend desc.
 ///

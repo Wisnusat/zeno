@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/database/app_database.dart';
-import '../../../core/database/database_provider.dart';
+import '../../../core/firestore/firestore_provider.dart';
+import '../../../core/models/models.dart';
 import '../../home/providers/home_data_providers.dart';
 import '../data/user_repository.dart';
 
@@ -12,15 +11,12 @@ part 'user_profile_provider.g.dart';
 
 @riverpod
 UserRepository userRepository(Ref ref) {
-  return UserRepository(
-    ref.watch(appDatabaseProvider),
-    Supabase.instance.client,
-  );
+  return UserRepository(ref.watch(firestoreProvider));
 }
 
-/// The signed-in user's profile (local Drift stream).
+/// The signed-in user's profile (Firestore stream).
 @riverpod
-Stream<UserProfilesTableData?> userProfile(Ref ref) {
+Stream<UserProfileModel?> userProfile(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(null);
   return ref.watch(userRepositoryProvider).watchProfile(userId);

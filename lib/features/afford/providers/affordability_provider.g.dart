@@ -6,7 +6,7 @@ part of 'affordability_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$savingsCapacityHash() => r'34b2d4b0dad882aa6c65886de22b8e10c0897fe1';
+String _$savingsCapacityHash() => r'05d21540898375a18142eeda2e779392adb45c29';
 
 /// Average monthly net (income − expense) over the last 3 months with data,
 /// clamped ≥ 0. Drives the save-up plan.

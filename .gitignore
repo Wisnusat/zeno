@@ -44,8 +44,5 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Supabase / environment secrets — never commit the real file
-lib/core/config/env.dart
-
 # Project Documentation
 /documentation/

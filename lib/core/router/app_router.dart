@@ -35,7 +35,7 @@ GoRouter goRouter(Ref ref) {
   final router = GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: GoRouterRefreshStream(
-      ref.watch(authRepositoryProvider).onAuthStateChange,
+      ref.watch(authRepositoryProvider).authStateChanges,
     ),
     redirect: (context, state) {
       final isLoggedIn = ref.read(currentUserProvider) != null;

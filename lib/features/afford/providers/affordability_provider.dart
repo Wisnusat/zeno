@@ -64,8 +64,8 @@ class Affordability {
 @riverpod
 int savingsCapacity(Ref ref) {
   final now = DateTime.now();
-  final incomeStr = TransactionType.income.toSupabase();
-  final expenseStr = TransactionType.expense.toSupabase();
+  final incomeStr = TransactionType.income.toStorage();
+  final expenseStr = TransactionType.expense.toStorage();
 
   var totalNet = 0;
   var monthsWithData = 0;

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/services/sync_provider.dart';
 import '../../features/goals/presentation/screens/goals_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/insights/presentation/screens/insights_screen.dart';
@@ -33,8 +32,6 @@ class _ZenoScaffoldState extends ConsumerState<ZenoScaffold> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      // Start offline sync once the user is inside the shell (authenticated).
-      ref.read(syncServiceProvider).start();
       // Prompt for recurring items if it's payday and we haven't this month.
       // Wait for the templates stream's first emission before deciding.
       final templates = await ref.read(recurringTemplatesProvider.future);

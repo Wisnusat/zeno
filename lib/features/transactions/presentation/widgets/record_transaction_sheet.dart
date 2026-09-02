@@ -5,11 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
+import '../../../../core/models/models.dart';
 import '../../../../core/enums/transaction_type.dart';
 import '../../../../core/extensions/date_extensions.dart';
 import '../../../../core/extensions/int_extensions.dart';
-import '../../../../core/services/sync_provider.dart';
 import '../../providers/transaction_form_provider.dart';
 import '../../../home/providers/home_data_providers.dart';
 import '../../../nudges/providers/nudge_providers.dart';
@@ -120,8 +119,6 @@ class _RecordTransactionSheetState extends ConsumerState<RecordTransactionSheet>
     final ok = await notifier.save();
     if (!ok || !mounted) return;
 
-    // Best-effort immediate sync (no-op when offline; queue flushes later).
-    ref.read(syncServiceProvider).flush();
     // Evaluate nudges against the just-saved transaction.
     ref.read(nudgeEngineProvider.notifier).evaluateOnSave(savedAmount);
     HapticFeedback.mediumImpact();
@@ -135,7 +132,7 @@ class _RecordTransactionSheetState extends ConsumerState<RecordTransactionSheet>
   /// income → Salary, expense → last-used (or first non-salary).
   void _onTypeChanged(
     TransactionType type,
-    List<CategoriesTableData> categories,
+    List<CategoryModel> categories,
   ) {
     final notifier = ref.read(transactionFormProvider.notifier);
     notifier.setType(type); // clears the current category

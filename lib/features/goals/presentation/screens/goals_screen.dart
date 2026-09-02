@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
+import '../../../../core/models/models.dart';
 import '../../../../shared/widgets/skeleton.dart';
 import '../../providers/goal_providers.dart';
 import '../widgets/goal_card.dart';
@@ -50,7 +50,7 @@ class GoalsScreen extends ConsumerWidget {
                 const _EmptyState(),
               ],
             AsyncData(:final value) => [
-                for (final SavingGoalsTableData g in value) ...[
+                for (final SavingGoalModel g in value) ...[
                   GoalCard(
                     goal: g,
                     onTap: () => Navigator.of(context).push(

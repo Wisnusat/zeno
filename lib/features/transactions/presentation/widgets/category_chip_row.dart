@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
+import '../../../../core/models/models.dart';
 import '../../../../core/extensions/color_extensions.dart';
 
 /// Horizontal, scrollable category chips. Pre-selects the last-used category;
@@ -17,7 +17,7 @@ class CategoryChipRow extends StatelessWidget {
     this.onAdd,
   });
 
-  final List<CategoriesTableData> categories;
+  final List<CategoryModel> categories;
   final String? selectedId;
   final ValueChanged<String> onSelect;
   final VoidCallback? onAdd;
@@ -54,7 +54,7 @@ class _CategoryChip extends StatelessWidget {
     required this.onTap,
   });
 
-  final CategoriesTableData category;
+  final CategoryModel category;
   final bool selected;
   final VoidCallback onTap;
 

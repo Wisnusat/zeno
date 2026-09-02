@@ -1,63 +1,40 @@
-import 'package:drift/drift.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../../core/database/app_database.dart';
+import '../../../core/firestore/collection_refs.dart';
+import '../../../core/models/models.dart';
 
-/// Read/update the signed-in user's profile.
+/// Read/update the signed-in user's profile doc (`users/{uid}`).
 ///
-/// Reads come from local Drift (offline-first); writes update Drift immediately
-/// and push to Supabase best-effort.
+/// Reads stream from Firestore's local cache (offline-first); writes are
+/// optimistic and queue while offline.
 class UserRepository {
-  UserRepository(this._db, this._client);
+  UserRepository(this._db);
 
-  final AppDatabase _db;
-  final SupabaseClient _client;
+  final FirebaseFirestore _db;
 
-  /// Watch the local profile row.
-  Stream<UserProfilesTableData?> watchProfile(String userId) {
-    return (_db.select(_db.userProfilesTable)
-          ..where((p) => p.id.equals(userId))
-          ..limit(1))
-        .watchSingleOrNull();
+  /// Watch the profile doc.
+  Stream<UserProfileModel?> watchProfile(String userId) {
+    return userDoc(_db, userId).snapshots().map(
+          (d) => d.exists ? UserProfileModel.fromDoc(d) : null,
+        );
   }
 
-  /// Update editable profile fields. Writes Drift first, then Supabase.
+  /// Update editable profile fields.
   Future<void> updateProfile({
     required String userId,
     String? displayName,
     int? paydayDay,
     int? dailyFloorIdr,
     int? monthlyIncomeIdr,
-  }) async {
-    final now = DateTime.now();
-
-    await (_db.update(_db.userProfilesTable)
-          ..where((p) => p.id.equals(userId)))
-        .write(
-      UserProfilesTableCompanion(
-        displayName:
-            displayName == null ? const Value.absent() : Value(displayName),
-        paydayDay: paydayDay == null ? const Value.absent() : Value(paydayDay),
-        dailyFloorIdr:
-            dailyFloorIdr == null ? const Value.absent() : Value(dailyFloorIdr),
-        monthlyIncomeIdr: monthlyIncomeIdr == null
-            ? const Value.absent()
-            : Value(monthlyIncomeIdr),
-        updatedAt: Value(now),
-      ),
-    );
-
+  }) {
     final patch = <String, dynamic>{
-      if (displayName != null) 'display_name': displayName,
-      if (paydayDay != null) 'payday_day': paydayDay,
-      if (dailyFloorIdr != null) 'daily_floor_idr': dailyFloorIdr,
-      if (monthlyIncomeIdr != null) 'monthly_income_idr': monthlyIncomeIdr,
+      if (displayName != null) 'displayName': displayName,
+      if (paydayDay != null) 'paydayDay': paydayDay,
+      if (dailyFloorIdr != null) 'dailyFloorIdr': dailyFloorIdr,
+      if (monthlyIncomeIdr != null) 'monthlyIncomeIdr': monthlyIncomeIdr,
     };
-    if (patch.isEmpty) return;
-    try {
-      await _client.from('user_profiles').update(patch).eq('id', userId);
-    } catch (_) {
-      // Best-effort — the next full sync can reconcile.
-    }
+    if (patch.isEmpty) return Future.value();
+    patch['updatedAt'] = Timestamp.now();
+    return userDoc(_db, userId).set(patch, SetOptions(merge: true));
   }
 }

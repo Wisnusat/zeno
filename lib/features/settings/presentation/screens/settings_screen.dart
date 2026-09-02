@@ -4,11 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/extensions/date_extensions.dart';
 import '../../../../core/extensions/int_extensions.dart';
-import '../../../../core/services/sync_provider.dart';
 import '../../../../core/utils/thousands_input_formatter.dart';
-import '../../../../shared/widgets/eyebrow_tag.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../home/providers/home_data_providers.dart';
 import '../../providers/user_profile_provider.dart';
@@ -197,7 +194,6 @@ class SettingsScreen extends ConsumerWidget {
           AppSpacing.huge,
         ),
         children: [
-          const EyebrowTag(label: 'ACCOUNT'),
           const SizedBox(height: AppSpacing.md),
           Text('Settings', style: AppTextStyles.displayLg),
           const SizedBox(height: AppSpacing.xl),
@@ -265,9 +261,6 @@ class SettingsScreen extends ConsumerWidget {
                       isFloor: false,
                     ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          const _SectionLabel('Sync'),
-          const _SyncStatusCard(),
           const SizedBox(height: AppSpacing.xxl),
           SizedBox(
             width: double.infinity,
@@ -409,76 +402,6 @@ class _SettingRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SyncStatusCard extends ConsumerWidget {
-  const _SyncStatusCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pending = ref.watch(pendingSyncCountProvider).valueOrNull ?? 0;
-    final conflicts = ref.watch(conflictCountProvider).valueOrNull ?? 0;
-    final lastSynced = ref.watch(lastSyncedAtProvider).valueOrNull;
-
-    final (icon, color, label) =
-        conflicts > 0
-            ? (
-              Icons.error_outline,
-              AppColors.error,
-              '$conflicts ${conflicts == 1 ? "item" : "items"} failed to sync',
-            )
-            : pending > 0
-            ? (
-              Icons.cloud_upload_outlined,
-              AppColors.warning,
-              '$pending ${pending == 1 ? "change" : "changes"} pending',
-            )
-            : (Icons.cloud_done_outlined, AppColors.success, 'All synced');
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.canvas,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.hairline),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppTextStyles.bodyMd),
-                if (lastSynced != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'Last synced ${lastSynced.timeAgo}',
-                    style: AppTextStyles.caption,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (conflicts > 0)
-            TextButton(
-              onPressed: () => ref.read(syncServiceProvider).clearFailed(),
-              child: Text(
-                'Clear',
-                style: AppTextStyles.buttonSm.copyWith(color: AppColors.error),
-              ),
-            )
-          else if (pending > 0)
-            TextButton(
-              onPressed: () => ref.read(syncServiceProvider).flush(),
-              child: const Text('Retry'),
-            ),
-        ],
       ),
     );
   }

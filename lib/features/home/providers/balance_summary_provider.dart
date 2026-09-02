@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/database/app_database.dart';
+import '../../../core/models/models.dart';
 import '../../../core/enums/transaction_type.dart';
 import '../../../core/extensions/int_extensions.dart';
 import 'home_data_providers.dart';
@@ -49,9 +49,9 @@ BalanceSummary balanceSummary(Ref ref) {
   var income = 0;
   var spend = 0;
   for (final t in txns) {
-    if (t.type == TransactionType.income.toSupabase()) {
+    if (t.type == TransactionType.income.toStorage()) {
       income += t.amountIdr;
-    } else if (t.type == TransactionType.expense.toSupabase()) {
+    } else if (t.type == TransactionType.expense.toStorage()) {
       spend += t.amountIdr;
     }
   }
@@ -145,7 +145,7 @@ List<TopCategory> topCategories(Ref ref) {
   final totals = <String, int>{};
   var totalExpense = 0;
   for (final t in txns) {
-    if (t.type != TransactionType.expense.toSupabase()) continue;
+    if (t.type != TransactionType.expense.toStorage()) continue;
     totals[t.categoryId] = (totals[t.categoryId] ?? 0) + t.amountIdr;
     totalExpense += t.amountIdr;
   }
@@ -156,7 +156,7 @@ List<TopCategory> topCategories(Ref ref) {
 
   return [
     for (final e in sorted.take(3))
-      if (catById[e.key] case final CategoriesTableData c)
+      if (catById[e.key] case final CategoryModel c)
         TopCategory(
           id: c.id,
           name: c.name,

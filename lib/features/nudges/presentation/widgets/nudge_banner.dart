@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
+import '../../../../core/models/models.dart';
 import '../../../../core/enums/nudge_type.dart';
 import '../../providers/nudge_providers.dart';
 
@@ -12,7 +12,7 @@ import '../../providers/nudge_providers.dart';
 class NudgeBanner extends ConsumerWidget {
   const NudgeBanner({super.key, required this.nudge});
 
-  final NudgeLogTableData nudge;
+  final NudgeLogModel nudge;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,7 +43,9 @@ class NudgeBanner extends ConsumerWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           GestureDetector(
-            onTap: () => ref.read(nudgeRepositoryProvider).dismiss(nudge.id),
+            onTap: () => ref
+                .read(nudgeRepositoryProvider)
+                .dismiss(nudge.userId, nudge.id),
             behavior: HitTestBehavior.opaque,
             child: Icon(Icons.close, size: 16, color: accent),
           ),

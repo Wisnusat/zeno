@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
+import '../../../../core/models/models.dart';
 import '../../../../core/enums/goal_status.dart';
 import '../../../../core/extensions/int_extensions.dart';
 import '../../../home/providers/home_data_providers.dart';
@@ -22,7 +22,7 @@ class GoalDetailScreen extends ConsumerWidget {
   Future<void> _addContribution(
     BuildContext context,
     WidgetRef ref,
-    SavingGoalsTableData goal,
+    SavingGoalModel goal,
   ) async {
     final controller = TextEditingController();
     final amount = await showModalBottomSheet<int>(
@@ -74,12 +74,22 @@ class GoalDetailScreen extends ConsumerWidget {
     if (amount == null) return;
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
-    await ref.read(goalRepositoryProvider).addContribution(
-          goalId: goal.id,
-          userId: userId,
-          amountIdr: amount,
+    try {
+      await ref.read(goalRepositoryProvider).addContribution(
+            goalId: goal.id,
+            userId: userId,
+            amountIdr: amount,
+          );
+      HapticFeedback.mediumImpact();
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('You need a connection to add to a goal.'),
+          ),
         );
-    HapticFeedback.mediumImpact();
+      }
+    }
   }
 
   @override
@@ -112,9 +122,9 @@ class GoalDetailScreen extends ConsumerWidget {
                 onSelected: (v) async {
                   final repo = ref.read(goalRepositoryProvider);
                   if (v == 'pause') {
-                    await repo.setPaused(goal.id, !paused);
+                    await repo.setPaused(goal.userId, goal.id, !paused);
                   } else if (v == 'delete') {
-                    await repo.softDelete(goal.id);
+                    await repo.softDelete(goal.userId, goal.id);
                     if (context.mounted) Navigator.of(context).pop();
                   }
                 },
@@ -161,7 +171,7 @@ class GoalDetailScreen extends ConsumerWidget {
                           .copyWith(color: AppColors.inkMute)),
                 )
               else
-                for (final GoalContributionsTableData c in contributions)
+                for (final GoalContributionModel c in contributions)
                   GoalContributionItem(contribution: c),
             ],
           ),
@@ -178,7 +188,7 @@ class _ProgressHero extends StatelessWidget {
     required this.months,
   });
 
-  final SavingGoalsTableData goal;
+  final SavingGoalModel goal;
   final int pct;
   final int months;
 

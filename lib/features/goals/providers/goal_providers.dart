@@ -1,14 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../core/database/app_database.dart';
+import '../../../core/models/models.dart';
 import '../../home/providers/home_data_providers.dart';
 
 part 'goal_providers.g.dart';
 
 /// All of the user's goals (any status), newest first.
 @riverpod
-Stream<List<SavingGoalsTableData>> allGoals(Ref ref) {
+Stream<List<SavingGoalModel>> allGoals(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(const []);
   return ref.watch(goalRepositoryProvider).watchAllGoals(userId);
@@ -16,17 +16,21 @@ Stream<List<SavingGoalsTableData>> allGoals(Ref ref) {
 
 /// A single goal by id.
 @riverpod
-Stream<SavingGoalsTableData?> goalById(Ref ref, String id) {
-  return ref.watch(goalRepositoryProvider).watchGoalById(id);
+Stream<SavingGoalModel?> goalById(Ref ref, String id) {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return Stream.value(null);
+  return ref.watch(goalRepositoryProvider).watchGoalById(userId, id);
 }
 
 /// Contributions for a goal, newest first.
 @riverpod
-Stream<List<GoalContributionsTableData>> goalContributions(
+Stream<List<GoalContributionModel>> goalContributions(
   Ref ref,
   String goalId,
 ) {
-  return ref.watch(goalRepositoryProvider).watchContributions(goalId);
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return Stream.value(const []);
+  return ref.watch(goalRepositoryProvider).watchContributions(userId, goalId);
 }
 
 /// Progress figures derived from a goal row.
@@ -44,7 +48,7 @@ class GoalProgress {
 }
 
 /// Compute progress for a goal row (pct, remaining, months to go).
-GoalProgress goalProgressOf(SavingGoalsTableData g) {
+GoalProgress goalProgressOf(SavingGoalModel g) {
   final pct = g.targetAmountIdr <= 0
       ? 0.0
       : (g.currentAmountIdr / g.targetAmountIdr).clamp(0.0, 1.0);

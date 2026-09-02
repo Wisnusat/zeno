@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_text_styles.dart';
-import '../../../../core/database/app_database.dart';
+import '../../../../core/models/models.dart';
 import '../../../../core/extensions/date_extensions.dart';
 import '../../../../core/extensions/int_extensions.dart';
 
@@ -11,7 +11,7 @@ import '../../../../core/extensions/int_extensions.dart';
 class GoalContributionItem extends StatelessWidget {
   const GoalContributionItem({super.key, required this.contribution});
 
-  final GoalContributionsTableData contribution;
+  final GoalContributionModel contribution;
 
   @override
   Widget build(BuildContext context) {

@@ -6,14 +6,14 @@ part of 'goal_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$allGoalsHash() => r'bb56f2fde60b68dd752bd0741ddb9c541d572c49';
+String _$allGoalsHash() => r'b5b42ff33415a2240957a9b52221031fa369c359';
 
 /// All of the user's goals (any status), newest first.
 ///
 /// Copied from [allGoals].
 @ProviderFor(allGoals)
 final allGoalsProvider =
-    AutoDisposeStreamProvider<List<SavingGoalsTableData>>.internal(
+    AutoDisposeStreamProvider<List<SavingGoalModel>>.internal(
       allGoals,
       name: r'allGoalsProvider',
       debugGetCreateSourceHash:
@@ -24,8 +24,8 @@ final allGoalsProvider =
 
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
-typedef AllGoalsRef = AutoDisposeStreamProviderRef<List<SavingGoalsTableData>>;
-String _$goalByIdHash() => r'da3e2b43001aa5b5d4812c91314166ae1d198e55';
+typedef AllGoalsRef = AutoDisposeStreamProviderRef<List<SavingGoalModel>>;
+String _$goalByIdHash() => r'65cff3fa88c16181196881cfdd18b3b728d3b308';
 
 /// Copied from Dart SDK
 class _SystemHash {
@@ -57,7 +57,7 @@ const goalByIdProvider = GoalByIdFamily();
 /// A single goal by id.
 ///
 /// Copied from [goalById].
-class GoalByIdFamily extends Family<AsyncValue<SavingGoalsTableData?>> {
+class GoalByIdFamily extends Family<AsyncValue<SavingGoalModel?>> {
   /// A single goal by id.
   ///
   /// Copied from [goalById].
@@ -93,8 +93,7 @@ class GoalByIdFamily extends Family<AsyncValue<SavingGoalsTableData?>> {
 /// A single goal by id.
 ///
 /// Copied from [goalById].
-class GoalByIdProvider
-    extends AutoDisposeStreamProvider<SavingGoalsTableData?> {
+class GoalByIdProvider extends AutoDisposeStreamProvider<SavingGoalModel?> {
   /// A single goal by id.
   ///
   /// Copied from [goalById].
@@ -126,7 +125,7 @@ class GoalByIdProvider
 
   @override
   Override overrideWith(
-    Stream<SavingGoalsTableData?> Function(GoalByIdRef provider) create,
+    Stream<SavingGoalModel?> Function(GoalByIdRef provider) create,
   ) {
     return ProviderOverride(
       origin: this,
@@ -143,7 +142,7 @@ class GoalByIdProvider
   }
 
   @override
-  AutoDisposeStreamProviderElement<SavingGoalsTableData?> createElement() {
+  AutoDisposeStreamProviderElement<SavingGoalModel?> createElement() {
     return _GoalByIdProviderElement(this);
   }
 
@@ -163,13 +162,13 @@ class GoalByIdProvider
 
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
-mixin GoalByIdRef on AutoDisposeStreamProviderRef<SavingGoalsTableData?> {
+mixin GoalByIdRef on AutoDisposeStreamProviderRef<SavingGoalModel?> {
   /// The parameter `id` of this provider.
   String get id;
 }
 
 class _GoalByIdProviderElement
-    extends AutoDisposeStreamProviderElement<SavingGoalsTableData?>
+    extends AutoDisposeStreamProviderElement<SavingGoalModel?>
     with GoalByIdRef {
   _GoalByIdProviderElement(super.provider);
 
@@ -177,7 +176,7 @@ class _GoalByIdProviderElement
   String get id => (origin as GoalByIdProvider).id;
 }
 
-String _$goalContributionsHash() => r'db06201f6e1f5d80c06eeec034f791025a062fe1';
+String _$goalContributionsHash() => r'3cec1225880be9fa948ed48d8eeda50dd983e399';
 
 /// Contributions for a goal, newest first.
 ///
@@ -189,7 +188,7 @@ const goalContributionsProvider = GoalContributionsFamily();
 ///
 /// Copied from [goalContributions].
 class GoalContributionsFamily
-    extends Family<AsyncValue<List<GoalContributionsTableData>>> {
+    extends Family<AsyncValue<List<GoalContributionModel>>> {
   /// Contributions for a goal, newest first.
   ///
   /// Copied from [goalContributions].
@@ -228,7 +227,7 @@ class GoalContributionsFamily
 ///
 /// Copied from [goalContributions].
 class GoalContributionsProvider
-    extends AutoDisposeStreamProvider<List<GoalContributionsTableData>> {
+    extends AutoDisposeStreamProvider<List<GoalContributionModel>> {
   /// Contributions for a goal, newest first.
   ///
   /// Copied from [goalContributions].
@@ -261,9 +260,7 @@ class GoalContributionsProvider
 
   @override
   Override overrideWith(
-    Stream<List<GoalContributionsTableData>> Function(
-      GoalContributionsRef provider,
-    )
+    Stream<List<GoalContributionModel>> Function(GoalContributionsRef provider)
     create,
   ) {
     return ProviderOverride(
@@ -281,7 +278,7 @@ class GoalContributionsProvider
   }
 
   @override
-  AutoDisposeStreamProviderElement<List<GoalContributionsTableData>>
+  AutoDisposeStreamProviderElement<List<GoalContributionModel>>
   createElement() {
     return _GoalContributionsProviderElement(this);
   }
@@ -303,13 +300,13 @@ class GoalContributionsProvider
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 mixin GoalContributionsRef
-    on AutoDisposeStreamProviderRef<List<GoalContributionsTableData>> {
+    on AutoDisposeStreamProviderRef<List<GoalContributionModel>> {
   /// The parameter `goalId` of this provider.
   String get goalId;
 }
 
 class _GoalContributionsProviderElement
-    extends AutoDisposeStreamProviderElement<List<GoalContributionsTableData>>
+    extends AutoDisposeStreamProviderElement<List<GoalContributionModel>>
     with GoalContributionsRef {
   _GoalContributionsProviderElement(super.provider);
 

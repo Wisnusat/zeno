@@ -6,7 +6,7 @@ part of 'home_data_providers.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$currentUserIdHash() => r'9cf054843ce14026624a6e2145b887ab5165fec7';
+String _$currentUserIdHash() => r'4173c6d82d4354012bae7868e0778e83f6502ecb';
 
 /// The signed-in user's id, or `null` when logged out.
 ///
@@ -27,7 +27,7 @@ final currentUserIdProvider = AutoDisposeProvider<String?>.internal(
 // ignore: unused_element
 typedef CurrentUserIdRef = AutoDisposeProviderRef<String?>;
 String _$categoryRepositoryHash() =>
-    r'eec1302c6930c9d6c6651fdefd529f75bbfa5fdb';
+    r'b87f62530ce168ccec4a0b42f132a4670c41ff25';
 
 /// See also [categoryRepository].
 @ProviderFor(categoryRepository)
@@ -47,7 +47,7 @@ final categoryRepositoryProvider =
 // ignore: unused_element
 typedef CategoryRepositoryRef = AutoDisposeProviderRef<CategoryRepository>;
 String _$transactionRepositoryHash() =>
-    r'2588f9d8a67e7a7ba5b93257b0d0b4ff5e917831';
+    r'e62032b5fa611379791e058577fafa0c3c3d936d';
 
 /// See also [transactionRepository].
 @ProviderFor(transactionRepository)
@@ -67,7 +67,7 @@ final transactionRepositoryProvider =
 // ignore: unused_element
 typedef TransactionRepositoryRef =
     AutoDisposeProviderRef<TransactionRepository>;
-String _$goalRepositoryHash() => r'e06670630f4bd6cf7e526fef789c9c2b5e13bf42';
+String _$goalRepositoryHash() => r'e3070c5f97cec43c52d0192a1c50eebcec3eff13';
 
 /// See also [goalRepository].
 @ProviderFor(goalRepository)
@@ -85,14 +85,14 @@ final goalRepositoryProvider = AutoDisposeProvider<GoalRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef GoalRepositoryRef = AutoDisposeProviderRef<GoalRepository>;
-String _$categoriesHash() => r'84b02d5d7f360efe3bc2847f8d1b9d845ec0a155';
+String _$categoriesHash() => r'f335318d4b4a1588bc636bdd50da5db97b0cf274';
 
 /// All active categories (system + user) for the signed-in user.
 ///
 /// Copied from [categories].
 @ProviderFor(categories)
 final categoriesProvider =
-    AutoDisposeStreamProvider<List<CategoriesTableData>>.internal(
+    AutoDisposeStreamProvider<List<CategoryModel>>.internal(
       categories,
       name: r'categoriesProvider',
       debugGetCreateSourceHash:
@@ -105,16 +105,16 @@ final categoriesProvider =
 
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
-typedef CategoriesRef = AutoDisposeStreamProviderRef<List<CategoriesTableData>>;
+typedef CategoriesRef = AutoDisposeStreamProviderRef<List<CategoryModel>>;
 String _$monthlyTransactionsHash() =>
-    r'73e4d010f2ea91e93c730745e8ced65ae608e570';
+    r'49fd0b05acfc400286f501151cc8c46efff21c73';
 
 /// All of the current calendar month's transactions, newest first.
 ///
 /// Copied from [monthlyTransactions].
 @ProviderFor(monthlyTransactions)
 final monthlyTransactionsProvider =
-    AutoDisposeStreamProvider<List<TransactionsTableData>>.internal(
+    AutoDisposeStreamProvider<List<TransactionModel>>.internal(
       monthlyTransactions,
       name: r'monthlyTransactionsProvider',
       debugGetCreateSourceHash:
@@ -128,16 +128,16 @@ final monthlyTransactionsProvider =
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef MonthlyTransactionsRef =
-    AutoDisposeStreamProviderRef<List<TransactionsTableData>>;
+    AutoDisposeStreamProviderRef<List<TransactionModel>>;
 String _$recentTransactionsHash() =>
-    r'2883c37951fcd110a28993dc997669f8580fc068';
+    r'ce6895faec427999880b608870190f9846bed5c8';
 
 /// The 5 most recent transactions across all dates.
 ///
 /// Copied from [recentTransactions].
 @ProviderFor(recentTransactions)
 final recentTransactionsProvider =
-    AutoDisposeStreamProvider<List<TransactionsTableData>>.internal(
+    AutoDisposeStreamProvider<List<TransactionModel>>.internal(
       recentTransactions,
       name: r'recentTransactionsProvider',
       debugGetCreateSourceHash:
@@ -151,15 +151,15 @@ final recentTransactionsProvider =
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef RecentTransactionsRef =
-    AutoDisposeStreamProviderRef<List<TransactionsTableData>>;
-String _$activeSavingGoalsHash() => r'd4b9c7c7b8ef4fff54d088a76dfc794275f34ca4';
+    AutoDisposeStreamProviderRef<List<TransactionModel>>;
+String _$activeSavingGoalsHash() => r'892a558529ecd64f4d7ac4faff02b26b1447197a';
 
 /// Active saving goals (used to reserve money from the daily budget).
 ///
 /// Copied from [activeSavingGoals].
 @ProviderFor(activeSavingGoals)
 final activeSavingGoalsProvider =
-    AutoDisposeStreamProvider<List<SavingGoalsTableData>>.internal(
+    AutoDisposeStreamProvider<List<SavingGoalModel>>.internal(
       activeSavingGoals,
       name: r'activeSavingGoalsProvider',
       debugGetCreateSourceHash:
@@ -173,6 +173,6 @@ final activeSavingGoalsProvider =
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef ActiveSavingGoalsRef =
-    AutoDisposeStreamProviderRef<List<SavingGoalsTableData>>;
+    AutoDisposeStreamProviderRef<List<SavingGoalModel>>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

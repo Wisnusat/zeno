@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/database/app_database.dart';
+import '../../../core/models/models.dart';
 import '../../home/providers/home_data_providers.dart';
 import '../../settings/providers/user_profile_provider.dart';
 
@@ -10,7 +10,7 @@ part 'recurring_templates_provider.g.dart';
 
 /// Active recurring templates for the signed-in user.
 @riverpod
-Stream<List<RecurringTemplatesTableData>> recurringTemplates(Ref ref) {
+Stream<List<RecurringTemplateModel>> recurringTemplates(Ref ref) {
   final userId = ref.watch(currentUserIdProvider);
   if (userId == null) return Stream.value(const []);
   return ref.watch(transactionRepositoryProvider).watchActiveTemplates(userId);
